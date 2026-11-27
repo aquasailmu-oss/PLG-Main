@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="#0A1F2B"/>
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#C8A25B" stroke-width="1.6"/>
+  <path d="M14 40 q4.5 -5 9 0 t9 0 t9 0 t9 0" fill="none" stroke="#C8A25B" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="32" y="36" text-anchor="middle" font-family="Pinyon Script, cursive" font-size="30" fill="#F7F1E6">P</text>
+</svg>

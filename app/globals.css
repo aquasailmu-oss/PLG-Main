@@ -1,0 +1,475 @@
+@import "tailwindcss";
+
+/* Design tokens: build plan section 3. Components use these, never raw hex. */
+:root {
+  --abyss: #0a1f2b;
+  --reef: #0e5a6e;
+  --lagoon: #5cc3c0;
+  --glass: #cde8e4;
+  --sand: #efe6d6;
+  --cream: #f7f1e6;
+  --paper: #fffdf8;
+  --gold: #c8a25b;
+  --gold-ink: #7a5c22;
+  --rule: #d9cdb5;
+  --muted: #3e5a66;
+  --ok: #2f7a5f;
+  --warn: #8a5a12;
+  --error: #a23b2a;
+  /* font stacks; the --font-* variables are set by next/font on <html> */
+  --script: var(--font-pinyon), "Snell Roundhand", cursive;
+  --caps: var(--font-cormorant-sc), "Cormorant Garamond", Georgia, serif;
+  --serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-abyss: var(--abyss);
+  --color-reef: var(--reef);
+  --color-lagoon: var(--lagoon);
+  --color-glass: var(--glass);
+  --color-sand: var(--sand);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-rule: var(--rule);
+  --color-muted: var(--muted);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-error: var(--error);
+  --font-script: var(--script);
+  --font-caps: var(--caps);
+  --font-serif: var(--serif);
+}
+
+@layer base {
+  body {
+    background: var(--cream);
+    color: var(--abyss);
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--reef);
+    outline-offset: 2px;
+  }
+  .on-navy :focus-visible {
+    outline-color: var(--lagoon);
+  }
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Type scale: build plan 4.2 */
+  .t-hero {
+    font-family: var(--script);
+    font-size: clamp(3rem, 9vw, 6rem);
+    line-height: 1.1;
+    color: var(--reef);
+  }
+  .t-h1 {
+    font-family: var(--script);
+    font-size: clamp(2.6rem, 7vw, 4.4rem);
+    line-height: 1.15;
+    color: var(--reef);
+  }
+  .t-h2 {
+    font-family: var(--script);
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    line-height: 1.2;
+    color: var(--reef);
+  }
+  .t-h3 {
+    font-family: var(--script);
+    font-size: clamp(1.75rem, 4vw, 2.4rem);
+    line-height: 1.2;
+    color: var(--reef);
+  }
+  .t-kicker {
+    font-family: var(--caps);
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+  }
+  .t-label {
+    font-family: var(--caps);
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .t-small {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .on-navy .t-hero,
+  .on-navy .t-h1,
+  .on-navy .t-h2,
+  .on-navy .t-h3 {
+    color: var(--cream);
+  }
+  .on-navy .t-kicker {
+    color: var(--gold);
+  }
+  .on-navy .t-small {
+    color: var(--cream);
+  }
+
+  .wrap {
+    width: min(1200px, 100%);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 834px) {
+    .wrap {
+      padding-inline: 2rem;
+    }
+  }
+  .section {
+    padding-block: clamp(56px, 9vw, 120px);
+  }
+  .section-tight {
+    padding-block: clamp(32px, 5vw, 64px);
+  }
+
+  /* Buttons: build plan 3.3 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.6rem 1.4rem;
+    border: 1px solid var(--abyss);
+    background: transparent;
+    color: var(--abyss);
+    font-family: var(--caps);
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .btn:hover {
+    background: var(--abyss);
+    color: var(--cream);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .btn-primary {
+    background: var(--reef);
+    border-color: var(--reef);
+    color: var(--cream);
+  }
+  .btn-primary:hover {
+    border-color: var(--abyss);
+  }
+  .btn-danger {
+    border-color: var(--error);
+    color: var(--error);
+  }
+  .btn-danger:hover {
+    background: var(--error);
+    color: var(--paper);
+  }
+  .on-navy .btn {
+    border-color: var(--cream);
+    color: var(--cream);
+  }
+  .on-navy .btn:hover {
+    background: var(--cream);
+    color: var(--abyss);
+  }
+  .on-navy .btn-primary {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--abyss);
+  }
+
+  .link {
+    color: var(--reef);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    color: var(--abyss);
+  }
+  .on-navy .link {
+    color: var(--cream);
+  }
+
+  /* Invitation-style card: paper, hairline, inner gold frame */
+  .plate {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    outline: 1px solid var(--gold);
+    outline-offset: -7px;
+    padding: clamp(18px, 3vw, 28px);
+    min-width: 0;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    min-width: 0;
+  }
+  .gold-rule {
+    border: 0;
+    border-top: 3px double var(--gold);
+  }
+  .badge {
+    display: inline-block;
+    border: 1px solid var(--gold);
+    background: var(--paper);
+    padding: 0.2rem 0.6rem;
+    font-family: var(--caps);
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+  }
+  .notice {
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--gold);
+    background: var(--paper);
+    padding: 0.75rem 1rem;
+    font-size: 1.05rem;
+  }
+  .notice-error {
+    border-left-color: var(--error);
+    color: var(--error);
+  }
+  .notice-ok {
+    border-left-color: var(--ok);
+  }
+
+  /* Forms */
+  .field {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .field > span,
+  .field-label {
+    font-family: var(--caps);
+    font-weight: 600;
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--muted);
+    background: var(--paper);
+    color: var(--abyss);
+    padding: 0.5rem 0.7rem;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+  }
+  textarea.input {
+    min-height: 6rem;
+  }
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+  .check input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.25rem;
+    accent-color: var(--reef);
+    flex: none;
+  }
+  /* Honeypot: off screen for people, still filled by naive bots */
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Native dialog (vehicle pop-up): centred on desktop, bottom sheet on phones */
+  .dialog {
+    width: min(640px, 100%);
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto;
+    overflow: auto;
+    color: var(--abyss);
+  }
+  .dialog::backdrop {
+    background: color-mix(in srgb, var(--abyss) 55%, transparent);
+  }
+  @media (max-width: 639px) {
+    .dialog {
+      margin-bottom: 0;
+    }
+  }
+
+  /* Watch section: build plan 13.13 */
+  .video-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--abyss);
+    box-shadow:
+      0 0 0 6px var(--paper),
+      0 0 0 7px var(--gold);
+  }
+  .video-facade {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    overflow: hidden;
+  }
+  .video-play {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--abyss) 70%, transparent);
+    transition:
+      transform 0.25s ease-out,
+      border-color 0.25s ease-out;
+  }
+  .video-play::after {
+    content: "";
+    position: absolute;
+    left: 30px;
+    top: 23px;
+    border-left: 20px solid var(--cream);
+    border-top: 14px solid transparent;
+    border-bottom: 14px solid transparent;
+  }
+  .video-facade:hover .video-play,
+  .video-facade:focus-visible .video-play {
+    transform: scale(1.06);
+    border-color: var(--lagoon);
+  }
+  .video-note {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    background: color-mix(in srgb, var(--abyss) 80%, transparent);
+    padding: 0.1rem 0.6rem;
+    color: var(--cream);
+    font-size: 1rem;
+  }
+
+  /* Illustration drawing vocabulary (illustration board) */
+  .art {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .art .l {
+    fill: none;
+    stroke: var(--abyss);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art .t {
+    fill: none;
+    stroke: var(--abyss);
+    stroke-width: 0.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art .g {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art .r {
+    fill: none;
+    stroke: var(--reef);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art .fi {
+    fill: var(--abyss);
+    stroke: var(--abyss);
+    stroke-width: 1;
+  }
+  .art .fg {
+    fill: var(--gold);
+    stroke: var(--gold-ink);
+    stroke-width: 1;
+  }
+  .art .fp {
+    fill: var(--paper);
+    stroke: var(--abyss);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art .fs {
+    fill: var(--glass);
+    stroke: var(--abyss);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art .dash {
+    stroke-dasharray: 2 6;
+  }
+  .art .sc {
+    font-family: var(--caps);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    fill: var(--abyss);
+  }
+  .art .scr {
+    font-family: var(--script);
+    fill: var(--reef);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .video-facade:hover .video-play {
+    transform: none;
+  }
+}
