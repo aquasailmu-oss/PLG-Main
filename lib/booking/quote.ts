@@ -1,0 +1,82 @@
+import "server-only";
+import { bookingMode, type BookingMode } from "@/lib/booking-mode";
+import { todayInMauritius } from "@/lib/dates";
+import { livePayments } from "@/lib/payments";
+import { depositPlan, quote, type PaymentPlan, type Quote } from "@/lib/pricing";
+import { adminDb } from "@/lib/supabase/admin";
+import type { AddOn, Item } from "@/lib/types";
+import type { Selection } from "@/lib/validation";
+
+export type PricedSelection = {
+  item: Item;
+  mode: Exclude<BookingMode, "enquiry">;
+  addOns: AddOn[];
+  quote: Quote | null;
+  /** null for requests: a planner confirms the price first */
+  plan: PaymentPlan | null;
+  vehicle: Item | null;
+};
+
+export type Priced = { ok: true; value: PricedSelection } | { ok: false; message: string };
+
+/** Turns a guest's choices into prices, using only values from the database. */
+export async function priceSelection(selection: Selection): Promise<Priced> {
+  const db = adminDb();
+  const { data, error } = await db
+    .from("items")
+    .select("*, links:item_add_ons (add_on:add_ons (*))")
+    .eq("slug", selection.item)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return { ok: false, message: "This experience is no longer available." };
+  const { links, ...item } = data as unknown as Item & { links: { add_on: AddOn }[] };
+
+  const mode = bookingMode(item, livePayments());
+  if (mode === "enquiry") return { ok: false, message: "This one is arranged by enquiry. Please use the enquiry form." };
+  if (item.max_guests && selection.guests > item.max_guests) {
+    return { ok: false, message: `This takes up to ${item.max_guests} guests.` };
+  }
+
+  const available = links.map((l) => l.add_on).filter((a) => a.is_published);
+  const addOns = available.filter((a) => selection.addons.includes(a.slug));
+  if (addOns.length !== selection.addons.length) {
+    return { ok: false, message: "One of the add-ons is no longer available. Please choose again." };
+  }
+
+  // Day-priced items and vehicles can run over several dates.
+  const endDate = item.price_unit === "per_day" || item.type === "vehicle" ? selection.endDate : undefined;
+  const { data: open, error: capacityError } = await db.rpc("has_capacity", {
+    p_item_id: item.id,
+    p_from: selection.date,
+    p_to: endDate ?? selection.date,
+    p_guests: selection.guests,
+  });
+  if (capacityError) throw new Error(capacityError.message);
+  if (!open) return { ok: false, message: "That date is not available. Please choose another, or speak to a planner." };
+
+  let vehicle: Item | null = null;
+  if (selection.vehicle) {
+    if (item.type !== "activity") return { ok: false, message: "A vehicle can only be added to an activity." };
+    const found = await db
+      .from("items")
+      .select("*")
+      .eq("slug", selection.vehicle)
+      .eq("type", "vehicle")
+      .eq("is_published", true)
+      .maybeSingle();
+    if (found.error) throw new Error(found.error.message);
+    vehicle = found.data as Item | null;
+    if (!vehicle) return { ok: false, message: "That vehicle is no longer available." };
+    if (vehicle.max_guests && selection.guests > vehicle.max_guests) {
+      return { ok: false, message: `The ${vehicle.title} takes up to ${vehicle.max_guests} guests.` };
+    }
+  }
+
+  const priced = quote({ item, guests: selection.guests, date: selection.date, endDate, addOns });
+  const plan = mode === "instant" && priced && priced.total > 0 ? depositPlan(priced.total, selection.date, todayInMauritius()) : null;
+  // A free or unpriced item cannot be paid online.
+  const effectiveMode = mode === "instant" && !plan ? "request" : mode;
+
+  return { ok: true, value: { item, mode: effectiveMode, addOns, quote: priced, plan, vehicle } };
+}
