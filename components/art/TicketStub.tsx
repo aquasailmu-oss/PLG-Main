@@ -24,8 +24,8 @@ export function TicketStub({ title, line, reference }: { title: string; line: st
       <g transform="translate(322 84)">
         <circle r="24" className="fp" />
         <circle r="19" className="g" style={{ strokeWidth: 0.9 }} />
-        <path className="r" d="M-12 6 q4 -5 8 0 t8 0 t8 0" style={{ strokeWidth: 1.2 }} />
-        <text y="-3" textAnchor="middle" className="scr" style={{ fontSize: 20 }}>
+        <path className="r" d="M-12 11 q4 -5 8 0 t8 0 t8 0" style={{ strokeWidth: 1.2 }} />
+        <text y="4" textAnchor="middle" className="scr" style={{ fontSize: 20 }}>
           P
         </text>
       </g>

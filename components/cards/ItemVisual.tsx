@@ -42,8 +42,9 @@ export function ItemVisual({
     );
   }
   return (
-    <div className="absolute inset-0 grid place-items-center overflow-hidden bg-glass p-4">
-      <div className="h-full w-full max-w-[200px] [&>svg]:h-full">
+    <div className="absolute inset-0 overflow-hidden bg-glass">
+      {/* The drawing scales to fit the frame, whatever its shape. */}
+      <div className="absolute inset-x-4 inset-y-6 mx-auto max-w-[200px] [&>svg]:h-full">
         <Art name={artFor(item)} />
       </div>
       <span className="absolute bottom-2 right-3 bg-paper/90 px-2 text-sm text-muted">Photo to follow</span>
