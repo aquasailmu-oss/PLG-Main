@@ -1,0 +1,310 @@
+import { createHmac, randomUUID } from "node:crypto";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { agePayment, futureDate, service } from "../support/local";
+import { bookingFor, choose, fillDetails, mailTo, signIn, uniqueEmail } from "./helpers";
+
+/** A PayPal-shaped webhook signed the way the mock provider expects. */
+function webhook(request: APIRequestContext, type: string, resource: Record<string, unknown>, secret = "local-mock-secret") {
+  const body = JSON.stringify({ id: `WH-${randomUUID()}`, event_type: type, resource });
+  return request.post("/api/webhooks/paypal", {
+    headers: { "Content-Type": "application/json", "x-mock-signature": createHmac("sha256", secret).update(body).digest("hex") },
+    data: body,
+  });
+}
+
+type Payment = {
+  id: string;
+  purpose: string;
+  status: string;
+  provider_order_id: string;
+  provider_capture_id: string;
+  refunded_amount: number;
+};
+
+test("instant booking: decline, retry, pay the deposit, then the balance link", async ({ page, request }) => {
+  const email = uniqueEmail();
+
+  const panel = await choose(page, "/activities/le-morne-sunrise-hike", futureDate());
+  await panel.getByRole("checkbox", { name: /Photographer/ }).check();
+  await expect(panel.getByText("€330", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+
+  // Cart: 2 x €90 + €150, 30% now. Prices added to the address are ignored.
+  await expect(page).toHaveURL(/\/cart\?/);
+  await page.goto(`${page.url()}&price=1&total=1`);
+  const summary = page.getByRole("region", { name: "Le Morne Sunrise Hike" });
+  await expect(summary).toContainText("Total€330");
+  await expect(summary).toContainText("Deposit due now (30%)€99");
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+
+  await expect(page).toHaveURL(/\/checkout\/[\w-]{43}$/);
+  const token = page.url().split("/").pop()!;
+  await page.getByRole("button", { name: "Simulate a declined card" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "declined" })).toBeVisible();
+  let [booking] = await bookingFor(email);
+  expect(booking.status).toBe("awaiting_payment");
+  expect(booking.payments[0].status).toBe("failed");
+
+  await page.getByRole("button", { name: "Pay €99" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  await expect(page.getByRole("heading", { name: "Your day is booked." })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Ticket:/ })).toBeVisible();
+  await expect(page.getByText("Balance to pay").locator("..")).toContainText("€231");
+
+  [booking] = await bookingFor(email);
+  expect(booking).toMatchObject({ status: "deposit_paid", total: 330, deposit: 99 });
+  const paid: Payment = booking.payments[0];
+  expect(paid).toMatchObject({ status: "paid", amount: 99, provider: "mock" });
+  expect(paid.provider_order_id).toMatch(/^MOCK-ORDER-/);
+  expect(paid.provider_capture_id).toMatch(/^MOCK-CAP-/);
+  expect(booking.payment_intent_id).toBe(paid.provider_order_id);
+
+  // The webhook for the same capture changes nothing and sends no second email.
+  const resource = {
+    id: paid.provider_capture_id,
+    custom_id: paid.id,
+    amount: { value: "99.00", currency_code: "EUR" },
+    supplementary_data: { related_ids: { order_id: paid.provider_order_id } },
+  };
+  expect((await webhook(request, "PAYMENT.CAPTURE.COMPLETED", resource)).status()).toBe(200);
+  expect((await webhook(request, "PAYMENT.CAPTURE.COMPLETED", resource)).status()).toBe(200);
+  expect((await mailTo(email)).filter((m) => m.subject.startsWith("Your booking is confirmed"))).toHaveLength(1);
+
+  // The link works once.
+  await page.goto(`/checkout/${token}`);
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  const again = await request.post("/api/payments/create", { data: { token, amount: 1 } });
+  expect(again.status()).toBe(409);
+  expect(await again.json()).toEqual({ reason: "already_paid" });
+
+  // Planner sends the balance link; the guest pays it.
+  await signIn(page);
+  await page.goto(`/admin/bookings/${booking.id}`);
+  await page.getByRole("button", { name: "Email balance link" }).click();
+  const link = await page.getByLabel(/Payment link \(shown once/).inputValue();
+  expect(link).toMatch(/\/pay\/[\w-]{43}$/);
+  const linkMail = (await mailTo(email)).find((m) => m.subject.includes("balance link"));
+  expect(linkMail?.text).toContain(link);
+
+  await page.goto(link);
+  await expect(page.getByRole("heading", { name: "Your balance" })).toBeVisible();
+  await page.getByRole("button", { name: "Pay €231" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  [booking] = await bookingFor(email);
+  expect(booking.status).toBe("paid");
+
+  // Refund webhooks: partial keeps the booking, the rest closes it. Duplicates do not double count.
+  const balance: Payment = booking.payments.find((p: Payment) => p.purpose === "balance");
+  const refund = (id: string, value: string, captureId: string) => ({
+    id,
+    amount: { value, currency_code: "EUR" },
+    links: [{ rel: "up", href: `https://api.sandbox.paypal.com/v2/payments/captures/${captureId}` }],
+  });
+  const first = `REF-${randomUUID()}`;
+  await webhook(request, "PAYMENT.CAPTURE.REFUNDED", refund(first, "100.00", balance.provider_capture_id));
+  await webhook(request, "PAYMENT.CAPTURE.REFUNDED", refund(first, "100.00", balance.provider_capture_id));
+  [booking] = await bookingFor(email);
+  expect(booking.payments.find((p: Payment) => p.id === balance.id)).toMatchObject({
+    refunded_amount: 100,
+    status: "partially_refunded",
+  });
+  expect(booking.status).toBe("paid");
+  await webhook(request, "PAYMENT.CAPTURE.REFUNDED", refund(`REF-${randomUUID()}`, "131.00", balance.provider_capture_id));
+  await webhook(request, "PAYMENT.CAPTURE.REFUNDED", refund(`REF-${randomUUID()}`, "99.00", paid.provider_capture_id));
+  [booking] = await bookingFor(email);
+  expect(booking.status).toBe("refunded");
+});
+
+test("the webhook alone confirms a booking; bad signatures are refused; denial leaves it unpaid", async ({ page, request }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/activities/rum-distillery-tasting", futureDate());
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page).toHaveURL(/\/checkout\//);
+  const token = page.url().split("/").pop()!;
+
+  // Order created but the browser never captures: as if it closed mid-payment.
+  const created = await request.post("/api/payments/create", { data: { token, amount: 0.01 } });
+  const { orderId } = await created.json();
+  let [booking] = await bookingFor(email);
+  const payment = booking.payments[0];
+  expect(payment).toMatchObject({ provider_order_id: orderId, amount: 36 });
+
+  const resource = (captureId: string) => ({
+    id: captureId,
+    custom_id: payment.id,
+    amount: { value: "36.00", currency_code: "EUR" },
+    supplementary_data: { related_ids: { order_id: orderId } },
+  });
+  const forged = await webhook(request, "PAYMENT.CAPTURE.COMPLETED", resource("CAP-FORGED"), "wrong-secret");
+  expect(forged.status()).toBe(401);
+  expect((await request.post("/api/webhooks/paypal", { data: { event_type: "PAYMENT.CAPTURE.COMPLETED" } })).status()).toBe(401);
+  [booking] = await bookingFor(email);
+  expect(booking.status).toBe("awaiting_payment");
+
+  await webhook(request, "PAYMENT.CAPTURE.DENIED", resource(`CAP-${randomUUID()}`));
+  [booking] = await bookingFor(email);
+  expect(booking.payments[0].status).toBe("failed");
+  expect(booking.status).toBe("awaiting_payment");
+
+  const good = `CAP-${randomUUID()}`;
+  expect((await webhook(request, "PAYMENT.CAPTURE.COMPLETED", resource(good))).status()).toBe(200);
+  [booking] = await bookingFor(email);
+  expect(booking.status).toBe("deposit_paid");
+  expect(booking.payments[0].provider_capture_id).toBe(good);
+  await page.reload();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+});
+
+test("a capture left hanging is recovered while the guest waits", async ({ page, request }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/activities/blue-bay-snorkelling", futureDate());
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page).toHaveURL(/\/checkout\//);
+  const token = page.url().split("/").pop()!;
+  const { orderId } = await (await request.post("/api/payments/create", { data: { token } })).json();
+  let [booking] = await bookingFor(email);
+  const id: string = booking.payments[0].id;
+  // As if the server stopped after claiming the capture.
+  const claim = await service().rpc("begin_capture", { p_payment_id: id, p_order_id: orderId });
+  expect(claim.data).toBe("ok");
+
+  expect((await request.post("/api/payments/create", { data: { token } })).status()).toBe(409);
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("Confirming your payment");
+  agePayment(id, "50 seconds");
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  [booking] = await bookingFor(email);
+  expect(booking.status).toBe("deposit_paid");
+});
+
+test("an expired checkout link offers a fresh start and takes no money", async ({ page, request }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/activities/blue-bay-snorkelling", futureDate());
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page).toHaveURL(/\/checkout\//);
+  const token = page.url().split("/").pop()!;
+  const [booking] = await bookingFor(email);
+  await service()
+    .from("payments")
+    .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+    .eq("id", booking.payments[0].id);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Link expired");
+  await expect(page.getByRole("link", { name: "Start again" })).toBeVisible();
+  const create = await request.post("/api/payments/create", { data: { token } });
+  expect(await create.json()).toEqual({ reason: "expired" });
+});
+
+test("a date within 7 days is paid in full; a fixed-price service pays online", async ({ page }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/services/chauffeur-transfers", futureDate(1, 5), 2);
+  await expect(panel.getByText("Dates within 7 days are paid in full.")).toBeVisible();
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("button", { name: "Pay €65" }).click();
+  await expect(page.getByText("There is nothing more to pay.", { exact: false })).toBeVisible();
+  const [booking] = await bookingFor(email);
+  expect(booking.status).toBe("paid");
+  expect(booking.payments[0].purpose).toBe("full");
+});
+
+test("request to book: planner confirms a price, guest pays from the link", async ({ page }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/activities/private-catamaran-day", futureDate(), 4);
+  await panel.getByRole("button", { name: "Request to book" }).click();
+  await expect(page.getByText("Nothing is charged now.", { exact: false })).toBeVisible();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page).toHaveURL(/\/booking\/requested\?ref=PLG-/);
+  let [booking] = await bookingFor(email);
+  expect(booking).toMatchObject({ status: "requested", total: 1140, payments: [] });
+
+  await signIn(page);
+  await page.goto(`/admin/bookings/${booking.id}`);
+  await page.getByLabel("Confirmed total (EUR)").fill("1200");
+  await page.getByLabel("Charge now").selectOption("deposit");
+  await page.getByRole("button", { name: "Confirm and email link" }).click();
+  const link = await page.getByLabel(/Payment link \(shown once/).inputValue();
+  await page.goto(link);
+  await page.getByRole("button", { name: "Pay €360" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  [booking] = await bookingFor(email);
+  expect(booking).toMatchObject({ status: "deposit_paid", total: 1200, deposit: 360 });
+});
+
+test("the vehicle pop-up adds a separate vehicle request to a booking", async ({ page }) => {
+  const email = uniqueEmail();
+  const date = futureDate();
+  const panel = await choose(page, "/activities/le-morne-sunrise-hike", date, 4);
+  await panel.getByRole("button", { name: "Add a private vehicle" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a private vehicle" });
+  await expect(dialog.getByRole("radio", { name: /Saloon/ })).toBeDisabled(); // 3 seats, 4 guests
+  await dialog.getByRole("button", { name: "Add to my booking" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Choose a vehicle.");
+  await dialog.getByRole("radio", { name: /SUV/ }).check();
+  await dialog.getByLabel("Your hotel or address").fill("Sample Villa Le Morne");
+  await dialog.getByRole("button", { name: "Add to my booking" }).click();
+  await expect(dialog).toBeHidden();
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+  await expect(page.getByText("Vehicle request")).toBeVisible();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByRole("button", { name: "Pay €108" })).toBeVisible(); // vehicle not included
+
+  const bookings = await bookingFor(email);
+  expect(bookings).toHaveLength(2);
+  const vehicle = bookings.find((b) => b.item.type === "vehicle")!;
+  const activity = bookings.find((b) => b.item.type === "activity")!;
+  expect(vehicle).toMatchObject({
+    status: "requested",
+    parent_booking_id: activity.id,
+    hotel: "Sample Villa Le Morne",
+    date,
+    total: null,
+  });
+});
+
+test("a vehicle on its own is a request, and a stay is an enquiry", async ({ page }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/transport/chauffeur-suv", futureDate(), 2);
+  await panel.getByRole("button", { name: "Request to book" }).click();
+  await page.getByLabel("Your hotel or address").fill("Grand Baie");
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page).toHaveURL(/\/booking\/requested/);
+  expect((await bookingFor(email))[0]).toMatchObject({ status: "requested", hotel: "Grand Baie" });
+
+  const guest = uniqueEmail();
+  await page.goto("/stays/sample-resort-north");
+  const form = page.locator("#reserve");
+  await form.getByLabel("Name", { exact: true }).fill("Stay Guest");
+  await form.getByLabel("Email", { exact: true }).fill(guest);
+  await form.getByLabel(/Message/).fill("Two rooms for a week, please.");
+  await form.getByRole("button", { name: "Send enquiry" }).click();
+  await expect(form.getByRole("status")).toContainText("Thank you");
+  const { data } = await service().from("enquiries").select("*, item:items (slug)").eq("contact->>email", guest);
+  expect(data).toHaveLength(1);
+  expect(data![0].item).toEqual({ slug: "sample-resort-north" });
+  expect(await mailTo(guest)).toHaveLength(1);
+});
+
+test("form errors keep what the guest typed", async ({ page }) => {
+  await page.goto(`/cart?item=le-morne-sunrise-hike&date=${futureDate()}&guests=2`);
+  await page.getByLabel("Name", { exact: true }).fill("T");
+  await page.getByLabel("Email", { exact: true }).fill("kept@example.test");
+  await page.getByLabel(/Anything we should know/).fill("Early start is fine");
+  await page.getByRole("checkbox", { name: /I accept/ }).check();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByText("Tell us your name")).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue("kept@example.test");
+  await expect(page.getByLabel(/Anything we should know/)).toHaveValue("Early start is fine");
+  await expect(page.getByRole("checkbox", { name: /I accept/ })).toBeChecked();
+});
