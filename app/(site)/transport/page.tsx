@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { CardGrid } from "@/components/cards/ItemCardView";
 import { PageHero } from "@/components/layout/PageHero";
 import { getItems } from "@/lib/data";

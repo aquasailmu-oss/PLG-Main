@@ -1,0 +1,196 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { Status, Table } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/admin/auth";
+import { db, rows } from "@/lib/admin/queries";
+import { BOOKING_STATUSES } from "@/lib/admin/statuses";
+import { balanceOf } from "@/lib/booking/payment-link";
+import { formatDate, formatDateTime, todayInMauritius } from "@/lib/dates";
+import { formatPrice } from "@/lib/money";
+import { depositPlan } from "@/lib/pricing";
+import type { Booking, Payment } from "@/lib/types";
+import { changeStatus, saveNotes, sendLink } from "../actions";
+
+type Detail = Booking & {
+  item: { title: string; type: string };
+  payments: Payment[];
+  parent: { id: string; reference: string } | null;
+};
+
+export default async function BookingDetail({ params }: PageProps<"/admin/bookings/[id]">) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const booking = await rows<Detail | null>(
+    db()
+      .from("bookings")
+      .select("*, item:items (title, type), payments (*), parent:parent_booking_id (id, reference)")
+      .eq("id", id)
+      .maybeSingle(),
+  );
+  if (!booking) notFound();
+  const children = await rows<{ id: string; reference: string; status: string }[]>(
+    db().from("bookings").select("id, reference, status").eq("parent_booking_id", id),
+  );
+
+  const payments = [...booking.payments].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const { paid, outstanding } = balanceOf(booking, payments);
+  const closed = booking.status === "cancelled" || booking.status === "refunded";
+  const owed = outstanding === null || outstanding > 0;
+  const isActivity = booking.item.type === "activity";
+  const suggested = booking.total === null ? null : depositPlan(booking.total, booking.date, todayInMauritius());
+
+  const info: [string, React.ReactNode][] = [
+    ["Item", booking.item.title],
+    [
+      "Date",
+      booking.end_date && booking.end_date !== booking.date
+        ? `${formatDate(booking.date)} to ${formatDate(booking.end_date)}`
+        : formatDate(booking.date),
+    ],
+    ["Guests", booking.guests],
+    ["Guest", booking.contact.name],
+    [
+      "Email",
+      <a key="e" className="link" href={`mailto:${booking.contact.email}`}>
+        {booking.contact.email}
+      </a>,
+    ],
+    ["Phone", booking.contact.phone ?? "—"],
+    ["Hotel", booking.hotel ?? "—"],
+    ["Pickup time", booking.pickup_time ?? "—"],
+    ["Guest notes", booking.notes ?? "—"],
+    ["Add-ons", booking.add_ons.map((a) => `${a.name} (${formatPrice(a.amount)})`).join(", ") || "—"],
+    [booking.status === "requested" ? "Estimate" : "Total", booking.total === null ? "To be set" : formatPrice(booking.total)],
+    ["Received", formatPrice(paid)],
+    ["Outstanding", outstanding === null ? "—" : formatPrice(outstanding)],
+    ["Created", formatDateTime(booking.created_at)],
+  ];
+
+  return (
+    <div className="grid gap-8">
+      <header className="flex flex-wrap items-center gap-4">
+        <h1 className="t-h2">{booking.reference}</h1>
+        <Status value={booking.status} />
+      </header>
+      {booking.parent && (
+        <p>
+          Vehicle add-on for{" "}
+          <Link className="link" href={`/admin/bookings/${booking.parent.id}`}>
+            {booking.parent.reference}
+          </Link>
+        </p>
+      )}
+      {children.map((c) => (
+        <p key={c.id} className="notice">
+          Vehicle request:{" "}
+          <Link className="link" href={`/admin/bookings/${c.id}`}>
+            {c.reference}
+          </Link>{" "}
+          ({c.status.replace(/_/g, " ")})
+        </p>
+      ))}
+
+      <dl className="plate grid gap-x-8 sm:grid-cols-2">
+        {info.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 border-b border-rule py-1">
+            <dt className="text-muted">{label}</dt>
+            <dd className="nums min-w-0 whitespace-pre-line text-right [overflow-wrap:anywhere]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className="grid gap-2">
+        <h2 className="t-label">Payments</h2>
+        {payments.length === 0 ? (
+          <p className="t-small">No payment link yet.</p>
+        ) : (
+          <Table head={["Purpose", "Amount", "Status", "Order id", "Capture id", "Refunded", "Link expires"]}>
+            {payments.map((p) => (
+              <tr key={p.id}>
+                <td>{p.purpose}</td>
+                <td className="nums">{formatPrice(p.amount)}</td>
+                <td>
+                  <Status value={p.status} />
+                </td>
+                <td className="[overflow-wrap:anywhere]">{p.provider_order_id ?? "—"}</td>
+                <td className="[overflow-wrap:anywhere]">{p.provider_capture_id ?? "—"}</td>
+                <td className="nums">{p.refunded_amount ? formatPrice(p.refunded_amount) : "—"}</td>
+                <td>{p.paid_at ? `paid ${formatDateTime(p.paid_at)}` : formatDateTime(p.expires_at)}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </section>
+
+      {!closed && owed && (
+        <section className="plate max-w-[640px]">
+          <h2 className="t-label mb-3">
+            {booking.status === "requested"
+              ? "Confirm and send payment link"
+              : paid > 0
+                ? "Send balance payment link"
+                : "Send a new payment link"}
+          </h2>
+          <ActionForm action={sendLink.bind(null, booking.id)}>
+            {paid === 0 && (
+              <label className="field">
+                <span>Confirmed total (EUR)</span>
+                <input className="input" type="number" name="total" min="0.01" step="0.01" required defaultValue={booking.total ?? ""} />
+              </label>
+            )}
+            <label className="field">
+              <span>Charge now</span>
+              <select
+                className="input"
+                name="charge"
+                defaultValue={paid === 0 && isActivity && suggested?.purpose !== "full" ? "deposit" : "outstanding"}
+              >
+                <option value="outstanding">Everything still owed</option>
+                {paid === 0 && <option value="deposit">30% deposit (full if within 7 days)</option>}
+                <option value="custom">Another amount</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>Other amount (EUR, only for “another amount”)</span>
+              <input className="input" type="number" name="amount" min="0.01" step="0.01" />
+            </label>
+            <p className="t-small">Earlier unpaid links stop working. The new link lasts 7 days at most.</p>
+            <button type="submit" className="btn btn-primary">
+              {paid > 0 ? "Email balance link" : booking.status === "requested" ? "Confirm and email link" : "Email new link"}
+            </button>
+          </ActionForm>
+        </section>
+      )}
+
+      <div className="grid max-w-[640px] gap-6">
+        <ActionForm action={changeStatus.bind(null, booking.id)} confirm="Change the booking status?">
+          <label className="field">
+            <span>Status</span>
+            <select key={booking.status} className="input" name="status" defaultValue={booking.status}>
+              {BOOKING_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="btn">
+            Save status
+          </button>
+        </ActionForm>
+        <ActionForm action={saveNotes.bind(null, booking.id)}>
+          <label className="field">
+            <span>Private notes</span>
+            <textarea className="input" name="admin_notes" defaultValue={booking.admin_notes ?? ""} maxLength={4000} />
+          </label>
+          <button type="submit" className="btn">
+            Save notes
+          </button>
+        </ActionForm>
+      </div>
+    </div>
+  );
+}
