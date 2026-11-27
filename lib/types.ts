@@ -135,6 +135,7 @@ export type Payment = {
   expires_at: string;
   paid_at: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export type Enquiry = {

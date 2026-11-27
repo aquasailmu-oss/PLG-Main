@@ -165,13 +165,15 @@ export const notifyEnquiry = (enquiry: Omit<Enquiry, "id" | "status" | "created_
     if (enquiry.date_from) details.push(["From", formatDate(enquiry.date_from)]);
     if (enquiry.date_to) details.push(["To", formatDate(enquiry.date_to)]);
     if (enquiry.guests) details.push(["Guests", String(enquiry.guests)]);
-    if (enquiry.message) details.push(["Message", enquiry.message]);
+    // The guest's copy leaves out their free text, so the form cannot be used to
+    // send arbitrary messages to other people's inboxes.
+    const message: [string, string][] = enquiry.message ? [["Message", enquiry.message]] : [];
 
     await sendEmail(
       render(enquiry.contact.email, {
         subject: "We received your message",
         heading: "Thank you. A planner will reply.",
-        paragraphs: [`Dear ${enquiry.contact.name},`, "Here is a copy of what you sent us."],
+        paragraphs: [`Dear ${enquiry.contact.name},`, "Your message has reached us and a planner will reply by email."],
         rows: details,
       }),
     );
@@ -182,7 +184,11 @@ export const notifyEnquiry = (enquiry: Omit<Enquiry, "id" | "status" | "created_
           subject: `New enquiry${itemTitle ? `: ${itemTitle}` : ""}`,
           heading: "A new enquiry",
           paragraphs: [],
-          rows: [["Guest", `${enquiry.contact.name}\n${enquiry.contact.email}\n${enquiry.contact.phone ?? ""}`], ...details],
+          rows: [
+            ["Guest", `${enquiry.contact.name}\n${enquiry.contact.email}\n${enquiry.contact.phone ?? ""}`],
+            ...details,
+            ...message,
+          ],
           action: { label: "Open enquiries", url: `${siteUrl()}/admin/enquiries` },
         }),
       );

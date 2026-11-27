@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { ClientConfig } from "@/lib/payments/types";
 
 type Props = { token: string; amountLabel: string; config: ClientConfig };
@@ -177,7 +177,7 @@ function PayPalButtons({
   currency: string;
   createOrder: () => Promise<string>;
   capture: (orderId: string) => Promise<boolean>;
-  onMessage: (m: Message) => void;
+  onMessage: Dispatch<SetStateAction<Message>>;
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
@@ -199,8 +199,12 @@ function PayPalButtons({
             if (await capture(data.orderID)) await actions.restart();
           },
           onCancel: () => onMessage({ tone: "info", text: "Payment cancelled. You have not been charged; you can try again." }),
+          // Keep the specific reason if createOrder has already given one.
           onError: () =>
-            onMessage({ tone: "error", text: "The payment could not be started. You have not been charged. Please try again." }),
+            onMessage(
+              (current) =>
+                current ?? { tone: "error", text: "The payment could not be started. You have not been charged. Please try again." },
+            ),
         });
         await buttons.render(host);
         if (!cancelled) setLoading(false);

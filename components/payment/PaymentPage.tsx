@@ -11,17 +11,25 @@ import { itemPath } from "@/lib/paths";
 import { depositPlan } from "@/lib/pricing";
 import { PaymentPanel, PaymentStatus } from "./PaymentPanel";
 
-type Closed = { title: string; text: string } | null;
+/** restart: nothing has been paid, so the guest may begin a fresh booking. */
+type Closed = { title: string; text: string; restart?: boolean } | null;
 
 function closedReason({ payment, booking, item }: PaymentContext): Closed {
   if (payment.status === "void") return { title: "Link replaced", text: "This link has been replaced. Please use the latest email from us." };
   if (booking.status === "cancelled") return { title: "Booking closed", text: "This booking has been cancelled. You have not been charged by this link." };
   if (["created", "failed"].includes(payment.status)) {
     if (Date.parse(payment.expires_at) < Date.now() || (booking.status === "awaiting_payment" && booking.date < todayInMauritius())) {
-      return {
-        title: "Link expired",
-        text: "This payment link has expired and nothing was charged. You can start again, or send us a request instead.",
-      };
+      // A balance link belongs to a booking that exists: starting again would make a second one.
+      return booking.status === "awaiting_payment"
+        ? {
+            title: "Link expired",
+            text: "This payment link has expired and nothing was charged. You can start again, or speak to a planner.",
+            restart: true,
+          }
+        : {
+            title: "Link expired",
+            text: "This payment link has expired and nothing was charged by it. Your booking stays as it is; please ask a planner for a new link.",
+          };
     }
     if (livePayments() && item.is_placeholder) {
       return { title: "Not yet open", text: "Online payment is not open for this item yet. Please speak to a planner." };
@@ -84,9 +92,11 @@ export async function PaymentPage({ token }: { token: string }) {
           {closed ? (
             <>
               <p className="notice">{closed.text}</p>
-              <Link href={`${itemPath(item)}#reserve`} className="btn">
-                Start again
-              </Link>
+              {closed.restart && (
+                <Link href={`${itemPath(item)}#reserve`} className="btn">
+                  Start again
+                </Link>
+              )}
             </>
           ) : confirming ? (
             <PaymentStatus token={token} />

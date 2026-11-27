@@ -2,7 +2,7 @@ import "server-only";
 import { notifyPaymentReceived } from "@/lib/email/notify";
 import { adminDb } from "@/lib/supabase/admin";
 import { hashToken, isTokenShaped } from "@/lib/tokens";
-import type { Booking, Item, Payment } from "@/lib/types";
+import type { Booking, Item, Payment, PaymentStatus } from "@/lib/types";
 import { livePayments, paymentProvider } from "./index";
 import type { PaymentEvent } from "./types";
 
@@ -144,6 +144,25 @@ export async function captureForToken(token: string, orderId: string, simulate?:
   });
   if (applied.newly_paid) await notifyPaymentReceived(applied.booking_id!, applied.payment_id!);
   return { status: applied.payment_status === "paid" ? "completed" : "pending" };
+}
+
+/** Matches the 45 seconds in begin_capture, with a little room for clock drift. */
+const STALE_CAPTURE_MS = 46_000;
+
+/**
+ * The status shown to a waiting guest. If a capture was left hanging (timeout,
+ * crash), the same order is asked about again: PayPal either reports the earlier
+ * capture or takes the approved payment now.
+ */
+export async function paymentStatus(token: string): Promise<PaymentStatus | null> {
+  const context = await findByToken(token);
+  if (!context) return null;
+  const { status, provider_order_id, updated_at } = context.payment;
+  if (status === "capturing" && provider_order_id && Date.now() - Date.parse(updated_at) > STALE_CAPTURE_MS) {
+    await captureForToken(token, provider_order_id);
+    return (await findByToken(token))?.payment.status ?? null;
+  }
+  return status;
 }
 
 /** Applies a verified webhook. Returns false when the provider should send it again later. */

@@ -126,7 +126,9 @@ begin
     raise exception 'BOOKING_CLOSED';
   end if;
   if exists (select 1 from public.payments
-             where booking_id = p_booking_id and status in ('capturing', 'pending', 'review')) then
+             where booking_id = p_booking_id
+               and (status in ('pending', 'review')
+                    or (status = 'capturing' and updated_at > now() - interval '6 hours'))) then
     raise exception 'PAYMENT_IN_PROGRESS';
   end if;
 
@@ -158,7 +160,7 @@ begin
 
   -- Only one live link at a time, so a guest cannot pay twice.
   update public.payments set status = 'void'
-  where booking_id = p_booking_id and status in ('created', 'failed');
+  where booking_id = p_booking_id and status in ('created', 'failed', 'capturing'); -- capturing: stale only
 
   insert into public.payments (booking_id, purpose, amount, token_hash, expires_at)
   values (p_booking_id, p_purpose, p_amount, p_token_hash, p_expires_at)
@@ -167,14 +169,24 @@ begin
 end $$;
 
 -- Why a payment cannot be taken right now (null = it can). Caller holds locks.
-create function public.payment_blocker(p_payment public.payments, p_booking public.bookings) returns text
+-- A "capturing" payment has an unknown outcome. Only the SAME order may be
+-- retried (p_resume, after 45 seconds); a new order waits 6 hours, by when the
+-- webhook has long arrived, so a guest is not charged twice.
+create function public.payment_blocker(
+  p_payment public.payments, p_booking public.bookings, p_resume boolean default false
+) returns text
 language plpgsql stable set search_path = '' as $$
+declare
+  v_resuming boolean := p_resume and p_payment.status = 'capturing';
 begin
   if p_payment.status in ('paid', 'partially_refunded', 'refunded') then return 'already_paid'; end if;
   if p_payment.status = 'void' then return 'void'; end if;
   if p_payment.status in ('pending', 'review') then return 'in_progress'; end if;
-  if p_payment.status = 'capturing' and p_payment.updated_at > now() - interval '60 seconds' then return 'in_progress'; end if;
-  if p_payment.status <> 'capturing' and p_payment.expires_at < now() then return 'expired'; end if;
+  if p_payment.status = 'capturing'
+     and p_payment.updated_at > now() - (case when p_resume then interval '45 seconds' else interval '6 hours' end) then
+    return 'in_progress';
+  end if;
+  if not v_resuming and p_payment.expires_at < now() then return 'expired'; end if;
   if p_booking.status in ('cancelled', 'refunded') then return 'cancelled'; end if;
   if p_booking.date < public.mauritius_today() and p_booking.status = 'awaiting_payment' then return 'expired'; end if;
   if p_booking.status = 'awaiting_payment'
@@ -230,7 +242,7 @@ begin
 
   if v_payment.status in ('paid', 'partially_refunded', 'refunded') then return 'already_paid'; end if;
   if v_payment.provider_order_id is distinct from p_order_id then return 'mismatch'; end if;
-  v_blocker := public.payment_blocker(v_payment, v_booking);
+  v_blocker := public.payment_blocker(v_payment, v_booking, true);
   if v_blocker is not null then return v_blocker; end if;
 
   if v_booking.status = 'awaiting_payment' then
