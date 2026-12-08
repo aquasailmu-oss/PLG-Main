@@ -3,8 +3,9 @@
 Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, admin sign-in, image storage,
 Row Level Security), PayPal Checkout with a mock provider for testing, and Resend for email.
 
-> **Before launch:** the 11 activities still have values marked TBC, and the services, stays and
-> vehicles are placeholders. See [Activities and TBC values](#activities-and-tbc-values) and the
+> **Before launch:** the activities and transport prices still have values marked TBC, and Private
+> Guides and Concierge are placeholders. See [Activities and TBC values](#activities-and-tbc-values),
+> [Transport and airport transfers](#transport-and-airport-transfers) and the
 > [Go-live checklist](#go-live-checklist).
 
 ## Run it locally
@@ -102,7 +103,8 @@ Notes:
   (in Codespaces, set the forwarded port to Public) and use that address.
 - Events from PayPal's webhook **simulator** are expected to be rejected (`401`): they cannot pass
   signature verification. Test with real sandbox payments.
-- Prices are charged in **EUR**. There is no currency switch.
+- Prices are charged in **EUR**. There is no currency switch. Transport prices are entered in rupees and
+  converted with the rates in the price file.
 - Before going live, confirm with PayPal that your Mauritius business account can accept checkout
   and card payments and how you withdraw. PayPal's
   [country list](https://developer.paypal.com/payouts/supported-features) covers payouts, not your
@@ -169,6 +171,30 @@ Each payment received gets its own receipt (`PLG-R-<year>-000001`, no gaps), sta
 (EUR). The guest gets it by email and can print it from the confirmation page. It is a payment
 receipt, not a VAT invoice.
 
+## Transport and airport transfers
+
+Every activity can add **private transport**: collect from a pickup location, take to the activity
+start, bring back to the same or another place. **Airport transfers** (arrival, departure or return)
+are booked on their own or added to an activity from its page or the cart. Either way it is one order,
+one payment and one bill.
+
+All transport prices live in [data/transport.json](data/transport.json) and nowhere else. It is read at
+build time, so **redeploy after editing it** (`npm test` checks the file first).
+
+| Setting | Meaning |
+|---|---|
+| `activities.<id>.prices.<zone>` | Rupees for the round trip from that zone |
+| `activities.<id>.basis`, `airport.basis` | `per_vehicle` or `per_person` |
+| `guestsPerVehicle` | Needed for per-vehicle pricing |
+| `airport.fromAirport`, `airport.toAirport` | Rupees per transfer leg by zone |
+| `exchangeRates` | Rupees per 1 EUR, GBP, USD. EUR is needed to charge online |
+| `zones`, `hotels` | Areas the pickup search suggests; add `"Hotel name": "zone"` |
+
+If anything needed is missing, or the drop-off is in another zone, the site shows "Price to be
+confirmed by a planner" and the whole order becomes a request. The planner enters each line in the
+admin before sending the payment link. An order with an airport transfer is paid online only if the
+Airport Transfers item is also set to "Instant book".
+
 ## Using the admin
 
 | Page | What you do there |
@@ -189,9 +215,9 @@ receipt, not a VAT invoice.
 | Item | Guest does | Payment |
 |---|---|---|
 | Instant activity or service | Date and guests, cart, checkout | 30% deposit, balance 7 days before; paid in full within 7 days |
-| Request-only activity or service, vehicles | "Request to book" | Planner confirms, emails a link. Planner chooses deposit, full or another amount |
-| Vehicle added to an activity | Pop-up: vehicle, hotel, dates | A separate request with its own link |
-| Stays and enquiry-only items | Enquiry form | None |
+| Request-only activity or service, or any unpriced line | "Request to book" | Planner prices each line, emails a link, chooses deposit, full or another amount |
+| Enquiry-only items | Enquiry form | None |
+| Stays | Coming soon | None |
 
 - Prices are calculated on the server from the database. The browser sends choices, never amounts.
 - The server creates the PayPal order and captures it after approval. The webhook confirms the same
@@ -225,7 +251,9 @@ Where the build plan and the MVP brief differ, the brief wins.
 
 | Topic | Decision |
 |---|---|
-| Source content | Activities are the owner's catalogue, with unsupplied values left TBC. Services, stays and vehicles are still placeholders from plan section 17 |
+| Source content | Activities are the owner's catalogue, with unsupplied values left TBC. Private Guides and Concierge are placeholders from plan section 17 |
+| Retired samples | Sample vehicles, stays and the chauffeur transfer service are unpublished (still in the admin) |
+| Stays | Coming soon, set by the Stays category status |
 | Removed samples | The sample activities, add-ons, offers, FAQs and Signature Moment assignments. Occasions and offers reappear if added in the admin |
 | Sky sub-categories | Helicopter, Adrenaline and Also from the air, from plan section 17.1 |
 | Brand files | Logo and seal SVG masters were not supplied; the live-text components of plan 5.3 are used. Light theme, as the plan sets |
@@ -247,7 +275,8 @@ restricted), and analytics.
 ## Go-live checklist
 
 - [ ] Fill in every TBC value and the package discount.
-- [ ] Replace or unpublish the placeholder services, stays and vehicles, and upload photographs.
+- [ ] Fill in `data/transport.json`.
+- [ ] Replace or unpublish the placeholder services, and upload photographs.
 - [ ] Add YouTube links (embedding must be allowed on each video).
 - [ ] Replace the terms, privacy and cancellation text in [lib/legal.ts](lib/legal.ts) after legal review.
 - [ ] Add the licence number, contact details and About text.
