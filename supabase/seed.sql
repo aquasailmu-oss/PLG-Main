@@ -5,9 +5,9 @@
 -- and booking mode are TBC (NULL or an empty list): do not fill them with guesses.
 -- While the booking mode is TBC an activity is "Request to book".
 --
--- SERVICES, STAYS and VEHICLES below the activities are still PLACEHOLDERS
--- (is_placeholder = true): labelled on the site, hidden from search engines, and
--- never sold with live PayPal keys.
+-- Private Guides and Concierge are still PLACEHOLDERS (is_placeholder = true):
+-- labelled on the site, hidden from search engines, and never sold with live
+-- PayPal keys. Airport Transfers is created by a migration. Stays are coming soon.
 
 -- Activities -------------------------------------------------------------------
 
@@ -81,7 +81,7 @@ select i.id, a.id from public.items i, public.add_ons a
 where i.slug = 'guided-city-tour-port-louis' and a.slug = 'mauritian-street-food'
 on conflict do nothing;
 
--- Services, stays and vehicles (placeholders) --------------------------------------
+-- Services (placeholders) ----------------------------------------------------------
 
 with seed (type, slug, title, summary, description, price, price_unit, duration, max_guests,
            category, area, location_name, request_only, enquiry_only, inclusions, exclusions, sort_order) as (
@@ -89,46 +89,14 @@ with seed (type, slug, title, summary, description, price, price_unit, duration,
   -- Services
   ('service', 'private-guides', 'Private Guides',
    'Someone who knows the island, only for you.',
-   'Chauffeur-guides and specialist guides for your days on the island. Tell us what you would like to see and a planner replies with the right person and the price.',
+   'Guides for your days on the island. Tell us what you would like to see and a planner replies with the right person and the price.',
    150, 'per_day', 'By the day', 8, 'services', null, 'Island-wide', true, false,
    array['Guide matched to your interests (to be confirmed)'], array['Entrance tickets', 'Meals'], 40),
   ('service', 'concierge', 'Concierge',
    'Tables, tickets and little surprises, arranged.',
    'Restaurant tables, tickets, celebrations and special requests. Send us your wishes and a planner replies with a quote.',
    null, 'per_group', null, null, 'services', null, 'Island-wide', false, true,
-   array['Planner assistance (to be confirmed)'], array['Third-party charges'], 41),
-  ('service', 'chauffeur-transfers', 'Chauffeur Transfers',
-   'Arrive and depart in comfort.',
-   'Airport and hotel transfers with a chauffeur at a fixed price per transfer. See the Transport page for the vehicles.',
-   65, 'per_transfer', 'One way', 3, 'services', null, 'Airport and hotels', false, false,
-   array['Chauffeur and saloon car (to be confirmed)', 'Meet and greet (to be confirmed)'], array['Extra stops'], 42),
-  -- Stays (enquiry only)
-  ('stay', 'sample-resort-north', 'Sample Resort North',
-   'A placeholder resort on the north coast.',
-   'This is a placeholder. Real partner hotels will replace it.',
-   null, 'per_night', null, null, 'stays', 'north', 'North coast', false, true,
-   array[]::text[], array[]::text[], 50),
-  ('stay', 'sample-villa-le-morne', 'Sample Villa Le Morne',
-   'A placeholder villa below Le Morne.',
-   'This is a placeholder. Real partner villas will replace it.',
-   null, 'per_night', null, null, 'stays', 'le-morne', 'Le Morne', false, true,
-   array[]::text[], array[]::text[], 51),
-  -- Vehicles (request to book)
-  ('vehicle', 'chauffeur-saloon', 'Chauffeur Saloon',
-   'Up to 3 guests and 3 large cases.',
-   'A saloon with chauffeur. The exact model is to be confirmed.',
-   65, 'per_transfer', null, 3, 'transport', null, 'Island-wide', true, false,
-   array['Chauffeur', '3 large suitcases (to be confirmed)'], array[]::text[], 60),
-  ('vehicle', 'chauffeur-suv', 'Chauffeur SUV',
-   'Up to 5 guests and 4 large cases.',
-   'An SUV with chauffeur. The exact model is to be confirmed.',
-   90, 'per_transfer', null, 5, 'transport', null, 'Island-wide', true, false,
-   array['Chauffeur', '4 large suitcases (to be confirmed)'], array[]::text[], 61),
-  ('vehicle', 'chauffeur-minivan', 'Chauffeur Minivan',
-   'Up to 7 guests and 6 large cases.',
-   'A minivan with chauffeur for families and groups. The exact model is to be confirmed.',
-   115, 'per_transfer', null, 7, 'transport', null, 'Island-wide', true, false,
-   array['Chauffeur', '6 large suitcases (to be confirmed)'], array[]::text[], 62)
+   array['Planner assistance (to be confirmed)'], array['Third-party charges'], 41)
 )
 insert into public.items (type, slug, title, summary, description, price, price_unit, duration, max_guests,
   category_id, area, location_name, request_only, enquiry_only, inclusions, exclusions, sort_order,
