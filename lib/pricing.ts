@@ -61,7 +61,7 @@ export function quote({ item, guests, date, endDate, addOns, bundle }: QuoteInpu
     totalCents += second - savingCents;
   }
   for (const a of addOns) {
-    if (a.price === null) continue; // TBC add-ons cannot be selected
+    if (a.price === null || a.price_unit === null) continue; // TBC add-ons cannot be selected
     const cents = toCents(a.price) * (a.price_unit === "per_person" ? guests : 1);
     lines.push({ slug: a.slug, name: a.name, amount: fromCents(cents) });
     totalCents += cents;

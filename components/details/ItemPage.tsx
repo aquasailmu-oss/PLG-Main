@@ -109,7 +109,7 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
       : null; // TBC: no saving is claimed
   const isActivity = type === "activity";
   // Add-ons with no price yet cannot be ticked; they are described on the page instead.
-  const parts = item.add_ons.filter((a) => a.price === null);
+  const parts = item.add_ons.filter((a) => a.price === null || a.price_unit === null);
   const mapQuery = item.location_name ? `${item.location_name}, Mauritius` : "Mauritius";
   const message = `Hello, I would like to ask about ${item.title}.`;
   const panelTitle = soon ? "Coming soon" : { instant: "Reserve", request: "Request to book", enquiry: "Enquire" }[mode];
@@ -251,7 +251,7 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
                   max_guests: item.max_guests,
                 }}
                 mode={mode}
-                addOns={item.add_ons.filter((a) => a.price !== null)}
+                addOns={item.add_ons.filter((a) => a.price !== null && a.price_unit !== null)}
                 packageOptions={bundleOptions.map((o) => ({
                   slug: o.slug,
                   title: o.title,

@@ -46,7 +46,7 @@ export type AddOn = {
   name: string;
   description: string;
   price: number | null; // null = TBC: shown, but cannot be selected
-  price_unit: "per_booking" | "per_person";
+  price_unit: "per_booking" | "per_person" | null;
   subcategory_id: string | null; // listed under this sub-category too
   is_published: boolean;
   is_placeholder: boolean;

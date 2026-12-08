@@ -151,7 +151,7 @@ shows what each activity still needs.
   **price** and a **price unit**. Otherwise it is "Request to book".
 - Pages with any TBC value are kept out of search engines and the sitemap until complete.
 - The **Mauritian Street Food Experience** is an add-on of the Guided City Tour with no page of its
-  own. Give it a price under **Admin > Add-ons** to make it selectable. If it is included in the tour
+  own. Give it a price and how it is charged under **Admin > Add-ons** to make it selectable. If it is included in the tour
   instead, add it to the tour's "Included" list and unpublish the add-on.
 
 **Package:** a cruise can be booked with one thrill on the water, as a single booking. The discount is

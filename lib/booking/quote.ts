@@ -44,7 +44,7 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
     return { ok: false, message: `This takes up to ${item.max_guests} guests.` };
   }
 
-  const available = links.map((l) => l.add_on).filter((a) => a.is_published && a.price !== null);
+  const available = links.map((l) => l.add_on).filter((a) => a.is_published && a.price !== null && a.price_unit !== null);
   const addOns = available.filter((a) => selection.addons.includes(a.slug));
   if (addOns.length !== selection.addons.length) {
     return { ok: false, message: "One of the add-ons is no longer available. Please choose again." };

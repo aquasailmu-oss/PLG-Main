@@ -119,7 +119,7 @@ export const addOnSchema = z.object({
   slug,
   description: text(600),
   price, // empty = TBC
-  price_unit: z.enum(["per_booking", "per_person"]),
+  price_unit: z.enum(["", "per_booking", "per_person"]).transform((v) => v || null),
   sort_order: sortOrder,
   is_published: checkbox,
   is_placeholder: checkbox,

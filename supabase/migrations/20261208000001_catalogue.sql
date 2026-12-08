@@ -71,10 +71,12 @@ drop trigger items_class on public.items;
 create trigger items_class before insert or update of type, category_id, subcategory_id on public.items
   for each row execute function public.check_item_class();
 
--- Add-ons: the price can be TBC, and one can be listed under a sub-category
+-- Add-ons: price and unit can be TBC, and one can be listed under a sub-category
 -- (the street food experience under Taste of Mauritius).
 alter table public.add_ons
   alter column price drop not null,
+  alter column price_unit drop not null,
+  alter column price_unit drop default,
   add column subcategory_id uuid references public.categories (id);
 
 -- The package: one row, one place for the discount --------------------------------

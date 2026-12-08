@@ -15,8 +15,9 @@ function AddOnForm({ addOn }: { addOn?: AddOn }) {
         <Select
           label="Charged"
           name="price_unit"
-          defaultValue={addOn?.price_unit ?? "per_booking"}
+          defaultValue={addOn?.price_unit ?? ""}
           options={[
+            ["", "TBC"],
             ["per_booking", "per booking"],
             ["per_person", "per person"],
           ]}

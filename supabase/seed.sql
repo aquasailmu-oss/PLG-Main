@@ -72,7 +72,7 @@ on conflict (slug) do nothing;
 insert into public.add_ons (slug, name, description, price, price_unit, is_published, subcategory_id, sort_order)
 select 'mauritian-street-food', 'Mauritian Street Food Experience',
   'Taste Mauritian street food as part of the Guided City Tour in Port Louis.',
-  null, 'per_person', true, c.id, 1
+  null, null, true, c.id, 1
 from public.categories c where c.slug = 'taste-of-mauritius'
 on conflict (slug) do nothing;
 
