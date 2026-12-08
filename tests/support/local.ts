@@ -19,7 +19,7 @@ export const anon = () => createClient(URL_, process.env.NEXT_PUBLIC_SUPABASE_AN
 export const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** A date far enough ahead, and random so that runs do not collide. */
-export function futureDate(min = 30, spread = 700): string {
+export function futureDate(min = 30, spread = 3000): string {
   const days = min + Math.floor(Math.random() * spread);
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
@@ -72,8 +72,11 @@ export async function ensureFixtures(slugs: string[]) {
       { onConflict: "slug" },
     );
     if (error) throw error;
-    // Blackouts left by earlier runs would collide with randomly chosen dates.
+    // Bookings and blackouts left by earlier runs would collide with randomly chosen dates.
+    // (Local test database only: this file refuses to run against anything else.)
     const item = await itemBySlug(slug);
+    const old = await db.from("bookings").delete().or(`item_id.eq.${item.id},package_item_id.eq.${item.id}`);
+    if (old.error) throw old.error;
     await db.from("availability").delete().eq("item_id", item.id);
   }
   if (slugs.includes("fx-hike")) {
