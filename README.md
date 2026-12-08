@@ -3,7 +3,9 @@
 Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, admin sign-in, image storage,
 Row Level Security), PayPal Checkout with a mock provider for testing, and Resend for email.
 
-> **Before launch:** all seeded content is placeholder. See [Go-live checklist](#go-live-checklist).
+> **Before launch:** the 11 activities still have values marked TBC, and the services, stays and
+> vehicles are placeholders. See [Activities and TBC values](#activities-and-tbc-values) and the
+> [Go-live checklist](#go-live-checklist).
 
 ## Run it locally
 
@@ -137,6 +139,26 @@ Set up Supabase first: the build reads content from it.
 - Vercel's deployment protection on previews blocks PayPal webhooks.
 - Check that your Vercel plan permits commercial use.
 
+## Activities and TBC values
+
+The catalogue is Ocean (Cruises & Charters, Thrills on the Water, Beneath the Surface), Island
+(Private Journeys, Nature & Adventure, Taste of Mauritius) and Sky, which is **coming soon**.
+
+An empty value means **TBC** and the site says so. Fill them in under **Admin > Items**; the list
+shows what each activity still needs.
+
+- An activity can be paid online only when its **booking mode** is "Instant book" and it has both a
+  **price** and a **price unit**. Otherwise it is "Request to book".
+- Pages with any TBC value are kept out of search engines and the sitemap until complete.
+- The **Mauritian Street Food Experience** is an add-on of the Guided City Tour with no page of its
+  own. Give it a price under **Admin > Add-ons** to make it selectable. If it is included in the tour
+  instead, add it to the tour's "Included" list and unpublish the add-on.
+
+**Package:** a cruise can be booked with one thrill on the water, as a single booking. The discount is
+set in one place, **Admin > Add-ons > Package discount** (percentage or fixed amount, taken off the
+two together). While it is empty no saving is shown. A package is paid online only when both parts
+are instant book.
+
 ## Using the admin
 
 | Page | What you do there |
@@ -193,7 +215,9 @@ Where the build plan and the MVP brief differ, the brief wins.
 
 | Topic | Decision |
 |---|---|
-| Source content | `TourOperatorAquasail.pdf` was not supplied. All items, prices, FAQs, add-ons and offers are placeholders from plan section 17 |
+| Source content | Activities are the owner's catalogue, with unsupplied values left TBC. Services, stays and vehicles are still placeholders from plan section 17 |
+| Removed samples | The sample activities, add-ons, offers, FAQs and Signature Moment assignments. Occasions and offers reappear if added in the admin |
+| Sky sub-categories | Helicopter, Adrenaline and Also from the air, from plan section 17.1 |
 | Brand files | Logo and seal SVG masters were not supplied; the live-text components of plan 5.3 are used. Light theme, as the plan sets |
 | Addresses | `/activities` with filters; the plan's `/ocean`, `/sky`, `/moments/...` addresses redirect there |
 | Cart | Holds one booking at a time, matching one item per booking in the database |
@@ -201,6 +225,7 @@ Where the build plan and the MVP brief differ, the brief wins.
 | Payment columns | `payments.provider_order_id` and `provider_capture_id` hold the PayPal order and capture IDs |
 | Video thumbnail | YouTube's thumbnail, fetched through our image optimiser, so the browser contacts YouTube only after play |
 | Sample content | Labelled, excluded from search engines and the sitemap, no price in structured data |
+| Tiers and Plan B | Not shown: nothing confirmed to put in them |
 
 ## Not in this version
 
@@ -211,7 +236,8 @@ restricted), and analytics.
 
 ## Go-live checklist
 
-- [ ] Replace every placeholder item, add-on and offer, upload photographs, then untick "Placeholder".
+- [ ] Fill in every TBC value and the package discount.
+- [ ] Replace or unpublish the placeholder services, stays and vehicles, and upload photographs.
 - [ ] Add YouTube links (embedding must be allowed on each video).
 - [ ] Replace the terms, privacy and cancellation text in [lib/legal.ts](lib/legal.ts) after legal review.
 - [ ] Add the licence number, contact details and About text.
