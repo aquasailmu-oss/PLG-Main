@@ -473,3 +473,16 @@
     transform: none;
   }
 }
+
+/* Printing a receipt: just the receipt, without the site around it. */
+@media print {
+  body > header,
+  header.sticky,
+  footer,
+  body > a {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

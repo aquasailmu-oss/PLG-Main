@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { isIsoDate, todayInMauritius } from "./dates";
+import { GENDERS } from "./guest";
+import { internationalNumber } from "./phone";
 
 const text = (max: number) => z.string().trim().max(max);
 const optional = (max: number) => text(max).optional().transform((v) => v || undefined);
@@ -55,11 +57,32 @@ export const selectionSchema = z
 
 export type Selection = z.infer<typeof selectionSchema>;
 
-export const checkoutSchema = contactSchema.extend({
-  hotel: optional(200),
-  notes: optional(1000),
-  accept: z.literal("on", { error: "Please accept the terms and cancellation policy" }),
-});
+/** Details of the person booking. All identification fields are required. */
+export const checkoutSchema = z
+  .object({
+    name: text(120).min(3, "Enter your full name"),
+    email: contactSchema.shape.email,
+    phoneCountry: z.string().min(2, "Choose the country code"),
+    phoneNumber: text(30).min(4, "Enter your contact number"),
+    idNumber: z
+      .string()
+      .trim()
+      .transform((v) => v.toUpperCase())
+      .pipe(z.string().regex(/^[A-Z0-9][A-Z0-9 /-]{4,29}$/, "Enter your NIC or passport number")),
+    age: z.coerce.number("Enter your age").int("Enter your age").min(1, "Enter your age").max(120, "Enter your age"),
+    gender: z.enum(GENDERS.map(([value]) => value), { error: "Choose an option" }),
+    hotel: optional(200),
+    notes: optional(1000),
+    accept: z.literal("on", { error: "Please accept the terms and cancellation policy" }),
+  })
+  .transform((v, ctx) => {
+    const phone = internationalNumber(v.phoneCountry, v.phoneNumber);
+    if (!phone) {
+      ctx.addIssue({ code: "custom", path: ["phoneNumber"], message: "Check the number and the country code" });
+      return z.NEVER;
+    }
+    return { ...v, phone };
+  });
 
 export const enquirySchema = contactSchema
   .extend({

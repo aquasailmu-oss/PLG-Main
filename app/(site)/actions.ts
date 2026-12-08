@@ -23,8 +23,13 @@ export async function submitBooking(selectionQuery: string, _: FormState, form: 
   if (!details.success) return { errors: fieldErrors(details.error), message: "Please check the form.", values };
   if (!(await allowRequest("booking", 10))) return { message: BUSY, values };
 
-  const { name, email, phone, hotel, notes } = details.data;
-  const result = await createBooking(selection.data, { contact: { name, email, phone }, hotel, notes });
+  const { name, email, phone, idNumber, age, gender, hotel, notes } = details.data;
+  const result = await createBooking(selection.data, {
+    contact: { name, email, phone },
+    guest: { full_name: name, id_number: idNumber, age, gender },
+    hotel,
+    notes,
+  });
   if (!result.ok) return { message: result.message, values };
   redirect(result.kind === "pay" ? `/checkout/${result.token}` : `/booking/requested?ref=${result.reference}`);
 }

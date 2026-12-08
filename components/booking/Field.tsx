@@ -50,3 +50,47 @@ export function Honeypot() {
     </div>
   );
 }
+
+type SelectProps = {
+  label: string;
+  name: string;
+  state: FormState;
+  options: (readonly [value: string, label: string])[];
+  placeholder: string;
+  autoComplete?: string;
+};
+
+export function SelectField({ label, name, state, options, placeholder, autoComplete }: SelectProps) {
+  const error = state.errors?.[name];
+  const value = state.values?.[name] ?? "";
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {/* Remounted when the echoed value changes: React's form reset would otherwise clear it. */}
+      <select
+        key={value}
+        name={name}
+        className="input"
+        required
+        defaultValue={value}
+        autoComplete={autoComplete}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${name}-error` : undefined}
+      >
+        <option value="" disabled>
+          {placeholder}
+        </option>
+        {options.map(([v, text]) => (
+          <option key={v} value={v}>
+            {text}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <small id={`${name}-error`} className="text-base text-error">
+          {error}
+        </small>
+      )}
+    </label>
+  );
+}

@@ -10,6 +10,7 @@ import { balanceOf } from "@/lib/booking/payment-link";
 import { formatDate, formatDateTime, todayInMauritius } from "@/lib/dates";
 import { formatPrice } from "@/lib/money";
 import { depositPlan } from "@/lib/pricing";
+import { genderLabel, type LeadGuest } from "@/lib/guest";
 import type { Booking, Payment } from "@/lib/types";
 import { changeStatus, saveNotes, sendLink } from "../actions";
 
@@ -38,6 +39,8 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
     db().from("bookings").select("id, reference, status").eq("parent_booking_id", id),
   );
 
+  const guest = await rows<LeadGuest | null>(db().from("booking_guests").select("*").eq("booking_id", id).maybeSingle());
+
   const payments = [...booking.payments].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const { paid, outstanding } = balanceOf(booking, payments);
   const closed = booking.status === "cancelled" || booking.status === "refunded";
@@ -63,6 +66,9 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
       </a>,
     ],
     ["Phone", booking.contact.phone ?? "—"],
+    ["NIC / passport", guest?.id_number ?? "—"],
+    ["Age", guest?.age ?? "—"],
+    ["Gender", guest ? genderLabel(guest.gender) : "—"],
     ["Hotel", booking.hotel ?? "—"],
     ["Pickup time", booking.pickup_time ?? "—"],
     ["Guest notes", booking.notes ?? "—"],
@@ -114,11 +120,14 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
         {payments.length === 0 ? (
           <p className="t-small">No payment link yet.</p>
         ) : (
-          <Table head={["Purpose", "Amount", "Status", "Order id", "Capture id", "Refunded", "Link expires"]}>
+          <Table head={["Receipt", "Purpose", "Amount", "Status", "Order id", "Capture id", "Refunded", "Link expires"]}>
             {payments.map((p) => (
               <tr key={p.id}>
+                <td>{p.receipt_number ?? "—"}</td>
                 <td>{p.purpose}</td>
-                <td className="nums">{formatPrice(p.amount)}</td>
+                <td className="nums">
+                  {formatPrice(p.amount)} {p.currency}
+                </td>
                 <td>
                   <Status value={p.status} />
                 </td>

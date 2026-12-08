@@ -1,7 +1,7 @@
 import "server-only";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { siteUrl } from "@/lib/env";
-import { formatPrice, fromCents, toCents } from "@/lib/money";
+import { currencyName, formatPrice, fromCents, toCents } from "@/lib/money";
 import { addOnNames } from "@/lib/booking/lines";
 import { adminDb } from "@/lib/supabase/admin";
 import type { Booking, Enquiry, Payment, PaymentPurpose } from "@/lib/types";
@@ -62,6 +62,11 @@ export const notifyPaymentReceived = (bookingId: string, paymentId: string) =>
     const balance = Math.max(0, fromCents(toCents(b.total ?? 0) - toCents(paid)));
     const open = b.status === "paid" || b.status === "deposit_paid";
     const summary: [string, string][] = [
+      ["Receipt number", payment.receipt_number ?? "—"],
+      ["Date paid", formatDateTime(payment.paid_at ?? new Date().toISOString())],
+      ["Currency", currencyName(payment.currency)],
+      ["Transaction ID", payment.provider_capture_id ?? "—"],
+      ["Received from", b.contact.name],
       ...rows(b),
       ["Total", formatPrice(b.total ?? 0)],
       ["Received now", formatPrice(payment.amount)],
@@ -71,7 +76,9 @@ export const notifyPaymentReceived = (bookingId: string, paymentId: string) =>
       render(
         b.contact.email,
         {
-          subject: open ? `Your booking is confirmed (${b.reference})` : `We received your payment (${b.reference})`,
+          subject: open
+            ? `Your booking is confirmed (${b.reference}), receipt ${payment.receipt_number}`
+            : `Your payment receipt ${payment.receipt_number} (${b.reference})`,
           heading: open ? "Your day is booked." : "We received your payment.",
           paragraphs: [
             `Dear ${b.contact.name},`,
@@ -81,7 +88,7 @@ export const notifyPaymentReceived = (bookingId: string, paymentId: string) =>
                 ? "Your deposit is paid. We will email you a secure link for the balance about 7 days before the date."
                 : "Your booking is paid in full. A planner will be in touch with the final details.",
           ],
-          rows: summary,
+          rows: [...summary, ["Issued by", "PrimaLuxGo Co ltd, Mauritius"]],
         },
         `paid-${paymentId}`,
       ),

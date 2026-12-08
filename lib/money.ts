@@ -14,3 +14,8 @@ export function formatPrice(amount: number): string {
     maximumFractionDigits: 2,
   }).format(amount);
 }
+
+/** "EUR (Euro)": receipts always state the currency the money moved in. */
+export function currencyName(code: string): string {
+  return `${code} (${new Intl.DisplayNames(["en"], { type: "currency" }).of(code) ?? code})`;
+}

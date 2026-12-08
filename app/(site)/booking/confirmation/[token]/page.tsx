@@ -6,7 +6,7 @@ import { PageHero } from "@/components/layout/PageHero";
 import { PlannerButton } from "@/components/PlannerButton";
 import { balanceOf } from "@/lib/booking/payment-link";
 import { formatDate } from "@/lib/dates";
-import { formatPrice } from "@/lib/money";
+import { currencyName, formatPrice } from "@/lib/money";
 import { findByToken } from "@/lib/payments/service";
 
 export const metadata: Metadata = { title: "Booking confirmation", robots: { index: false, follow: false } };
@@ -54,6 +54,8 @@ export default async function Confirmation({ params }: PageProps<"/booking/confi
           </div>
         )}
         <dl className="plate">
+          {payment.receipt_number && row("Receipt number", payment.receipt_number)}
+          {row("Currency", currencyName(payment.currency))}
           {row("Reference", booking.reference)}
           {row("Experience", item.title)}
           {bundled && row("Package with", bundled.title)}
@@ -70,6 +72,11 @@ export default async function Confirmation({ params }: PageProps<"/booking/confi
           </p>
         )}
         <div className="flex flex-wrap justify-center gap-3">
+          {payment.receipt_number && (
+            <Link href={`/booking/receipt/${token}`} className="btn">
+              View receipt
+            </Link>
+          )}
           <PlannerButton message={`Hello, my booking reference is ${booking.reference}.`} className="btn btn-primary" />
           <Link href="/activities" className="btn">
             Browse more

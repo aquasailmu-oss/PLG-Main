@@ -149,6 +149,7 @@ export type Payment = {
   provider_order_id: string | null;
   provider_capture_id: string | null;
   refunded_amount: number;
+  receipt_number: string | null;
   expires_at: string;
   paid_at: string | null;
   created_at: string;

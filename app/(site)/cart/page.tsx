@@ -5,6 +5,7 @@ import { PageHero } from "@/components/layout/PageHero";
 import { PlannerButton } from "@/components/PlannerButton";
 import { priceSelection } from "@/lib/booking/quote";
 import { formatDate } from "@/lib/dates";
+import { dialCodes } from "@/lib/dial-codes";
 import { formatPrice } from "@/lib/money";
 import { itemPath } from "@/lib/paths";
 import { readSelection } from "@/lib/validation";
@@ -111,7 +112,12 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
           <h2 id="details-h" className="t-h3 mb-3">
             Your details
           </h2>
-          <CheckoutForm selectionQuery={query.toString()} instant={instant} defaultHotel={s.vehicleHotel} />
+          <CheckoutForm
+            selectionQuery={query.toString()}
+            instant={instant}
+            defaultHotel={s.vehicleHotel}
+            dialCodes={dialCodes()}
+          />
         </section>
       </div>
     </>

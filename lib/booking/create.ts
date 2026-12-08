@@ -2,6 +2,7 @@ import "server-only";
 import { notifyBookingRequested } from "@/lib/email/notify";
 import { adminDb } from "@/lib/supabase/admin";
 import { newReference, newToken } from "@/lib/tokens";
+import type { LeadGuest } from "@/lib/guest";
 import type { Contact } from "@/lib/types";
 import type { Selection } from "@/lib/validation";
 import { priceSelection } from "./quote";
@@ -21,14 +22,14 @@ export type Created =
   | { ok: true; kind: "requested"; reference: string }
   | { ok: false; message: string };
 
-export type Details = { contact: Contact; hotel?: string; notes?: string };
+export type Details = { contact: Contact; guest: LeadGuest; hotel?: string; notes?: string };
 
 async function insertBooking(payload: Record<string, unknown>): Promise<{ id: string } | { error: string }> {
-  const { data, error } = await adminDb().rpc("create_booking", { p: payload });
+  const { data, error } = await adminDb().rpc("create_booking_with_guest", { p: payload });
   if (error) {
     const code = Object.keys(MESSAGES).find((k) => error.message.includes(k));
     if (code) return { error: MESSAGES[code] };
-    throw new Error(`create_booking: ${error.message}`);
+    throw new Error(`create_booking_with_guest: ${error.message}`);
   }
   return { id: data as string };
 }
@@ -42,6 +43,7 @@ export async function createBooking(selection: Selection, details: Details): Pro
   const { token, hash } = newToken();
   const base = {
     contact: details.contact,
+    guest: details.guest,
     guests: selection.guests,
     notes: details.notes,
     status: "requested",
