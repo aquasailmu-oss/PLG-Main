@@ -77,6 +77,7 @@ test("every activity shows TBC values and asks for a request", async ({ page }) 
     await expect(facts).toContainText("Request to book, confirmed by a planner");
     await expect(page.locator("#reserve").getByRole("button", { name: "Request to book" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Reserve now" })).toHaveCount(0);
+    await expect(page.locator("#reserve").getByRole("checkbox", { name: "Add private transport" })).toBeVisible();
   }
 });
 
@@ -94,7 +95,7 @@ test("a thrill can be added to a cruise; no saving is claimed while the discount
   const email = uniqueEmail();
   await panel.locator('input[name="date"]').fill(futureDate());
   await panel.getByRole("button", { name: "Request to book" }).click();
-  await expect(page.getByText("Package with Parasailing")).toBeVisible();
+  await expect(page.getByText("Add-on activity: Parasailing")).toBeVisible();
   await fillDetails(page, email);
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/\/booking\/requested/);
@@ -133,7 +134,7 @@ test.describe("once prices and the discount are set", () => {
     await page.getByRole("button", { name: "Continue to payment" }).click();
     await page.getByRole("button", { name: "Pay €189" }).click();
     await expect(page).toHaveURL(/\/booking\/confirmation\//);
-    await expect(page.getByText("Package with").locator("..")).toContainText("Fixture Thrill");
+    await expect(page.getByRole("main")).toContainText("Add-on activity: Fixture Thrill€100");
     const [booking] = await bookingFor(email);
     expect(booking).toMatchObject({ status: "deposit_paid", total: 630, deposit: 189 });
   });

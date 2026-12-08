@@ -71,6 +71,7 @@ describe.each([
 
   it.each([
     ["create_booking", { p: {} }],
+    ["create_order", { p: {} }],
     ["apply_capture", { p_payment_id: randomUUID(), p_order_id: "o", p_capture_id: "c", p_status: "completed" }],
     ["apply_refund", { p_payment_id: randomUUID(), p_capture_id: "c", p_refund_id: "r", p_amount: 1 }],
     ["set_booking_status", { p_booking_id: randomUUID(), p_status: "paid" }],

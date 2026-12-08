@@ -2,56 +2,56 @@ import { describe, expect, it } from "vitest";
 import { bookingMode } from "@/lib/booking-mode";
 import { todayInMauritius } from "@/lib/dates";
 import { toDecimalString } from "@/lib/money";
-import { depositPlan, quote } from "@/lib/pricing";
+import { buildOrder } from "@/lib/order";
+import { depositPlan } from "@/lib/pricing";
 import { tbcFields } from "@/lib/tbc";
 
 const addOn = (price: number, price_unit: "per_booking" | "per_person") => ({ slug: "x", name: "X", price, price_unit });
+type Unit = "per_person" | "per_group" | "per_day";
+const item = (price: number | null, price_unit: Unit | null, title = "Trip") => ({ slug: "t", title, price, price_unit });
 
-describe("quote", () => {
+describe("order", () => {
+  const order = (input: Partial<Parameters<typeof buildOrder>[0]>) =>
+    buildOrder({ item: item(90, "per_person"), guests: 3, date: "2027-01-10", ...input });
+
   it("multiplies per-person prices and add-ons", () => {
-    const q = quote({
-      item: { price: 90, price_unit: "per_person" },
-      guests: 3,
-      date: "2027-01-10",
-      addOns: [addOn(150, "per_booking"), addOn(10, "per_person")],
-    });
-    expect(q).toMatchObject({ base: 270, total: 450 });
+    expect(order({ addOns: [addOn(150, "per_booking"), addOn(10, "per_person")] }).total).toBe(450);
   });
 
   it("charges a group price once", () => {
-    expect(quote({ item: { price: 1140, price_unit: "per_group" }, guests: 6, date: "2027-01-10", addOns: [] })?.total).toBe(1140);
+    expect(order({ item: item(1140, "per_group"), guests: 6 }).total).toBe(1140);
   });
 
   it("counts both ends of a day range", () => {
-    const q = quote({ item: { price: 150, price_unit: "per_day" }, guests: 2, date: "2027-01-10", endDate: "2027-01-12", addOns: [] });
-    expect(q?.total).toBe(450);
+    expect(order({ item: item(150, "per_day"), endDate: "2027-01-12" }).total).toBe(450);
   });
 
   it("has no floating point drift", () => {
-    expect(quote({ item: { price: 19.99, price_unit: "per_person" }, guests: 3, date: "2027-01-10", addOns: [] })?.total).toBe(59.97);
+    expect(order({ item: item(19.99, "per_person") }).total).toBe(59.97);
   });
 
-  it("returns nothing for price on request", () => {
-    expect(quote({ item: { price: null, price_unit: "per_group" }, guests: 1, date: "2027-01-10", addOns: [] })).toBeNull();
+  it("gives no total while the price is TBC", () => {
+    expect(order({ item: item(null, null) })).toMatchObject({ total: null, lines: [{ amount: null }] });
   });
 });
 
 describe("package", () => {
-  const cruise = { price: 600, price_unit: "per_group" as const };
-  const thrill = { slug: "t", title: "Thrill", price: 50, price_unit: "per_person" as const };
-  const pair = (rule: { discount_type: "percent" | "fixed" | null; discount_value: number | null }, item = thrill) =>
-    quote({ item: cruise, guests: 2, date: "2027-01-10", addOns: [], bundle: { item, rule } });
+  const thrill = item(50, "per_person", "Thrill");
+  const pair = (
+    rule: { discount_type: "percent" | "fixed" | null; discount_value: number | null },
+    second = thrill,
+  ) => buildOrder({ item: item(600, "per_group"), guests: 2, date: "2027-01-10", bundle: { item: second, rule } });
 
   it("claims no saving while the discount is TBC", () => {
-    const q = pair({ discount_type: null, discount_value: null });
-    expect(q).toMatchObject({ total: 700, saving: 0 });
-    expect(q?.addOns.map((a) => a.slug)).toEqual(["t"]);
+    const o = pair({ discount_type: null, discount_value: null });
+    expect(o).toMatchObject({ total: 700, saving: 0 });
+    expect(o.lines.map((l) => l.kind)).toEqual(["activity", "package"]);
   });
 
   it("takes a percentage off the two together", () => {
-    const q = pair({ discount_type: "percent", discount_value: 10 });
-    expect(q).toMatchObject({ total: 630, saving: 70 });
-    expect(q?.addOns).toContainEqual({ slug: "package-saving", name: "Package saving", amount: -70 });
+    const o = pair({ discount_type: "percent", discount_value: 10 });
+    expect(o).toMatchObject({ total: 630, saving: 70 });
+    expect(o.lines).toContainEqual({ kind: "saving", label: "Package saving", amount: -70 });
   });
 
   it("takes a fixed amount off once, never more than the pair costs", () => {
@@ -59,8 +59,8 @@ describe("package", () => {
     expect(pair({ discount_type: "fixed", discount_value: 9999 })).toMatchObject({ total: 0, saving: 700 });
   });
 
-  it("gives no total while either price is TBC", () => {
-    expect(pair({ discount_type: "percent", discount_value: 10 }, { ...thrill, price: null as unknown as number })).toBeNull();
+  it("claims no saving and no total while either price is TBC", () => {
+    expect(pair({ discount_type: "percent", discount_value: 10 }, item(null, null, "Thrill"))).toMatchObject({ total: null, saving: 0 });
   });
 });
 

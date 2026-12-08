@@ -70,3 +70,29 @@ describe("package bookings", () => {
     expect(tooMuch.error).not.toBeNull();
   });
 });
+
+describe("one order", () => {
+  it("saves the bill and journeys with the booking, or nothing at all", async () => {
+    const payload = (guest: Record<string, unknown>) => ({
+      item_id: cruise,
+      reference: `T-${randomUUID().slice(0, 12)}`,
+      date: futureDate(),
+      guests: 2,
+      status: "requested",
+      contact: { name: "Test", email: `o-${randomUUID().slice(0, 8)}@example.test` },
+      guest,
+      lines: [{ kind: "transport", label: "Private transport", amount: null }],
+      transport: { pickup: { place: "Belle Mare" } },
+      airport: null,
+    });
+    const saved = await db.rpc("create_order", { p: payload({ full_name: "T", id_number: "A12345", age: 30, gender: "other" }) });
+    expect(saved.error).toBeNull();
+    const row = await db.from("bookings").select("lines, transport, airport").eq("id", saved.data).single();
+    expect(row.data).toMatchObject({ transport: { pickup: { place: "Belle Mare" } }, airport: null });
+    expect(row.data!.lines).toHaveLength(1);
+
+    const bad = payload({ full_name: "T", id_number: "A12345", age: 999, gender: "other" });
+    expect((await db.rpc("create_order", { p: bad })).error).not.toBeNull();
+    expect((await db.from("bookings").select("id").eq("reference", bad.reference)).data).toEqual([]);
+  });
+});

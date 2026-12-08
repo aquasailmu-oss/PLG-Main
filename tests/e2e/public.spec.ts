@@ -14,9 +14,8 @@ const PAGES = [
   "/services",
   "/services/concierge",
   "/stays",
-  "/stays/sample-resort-north",
   "/transport",
-  "/transport/chauffeur-suv",
+  "/services/airport-transfers",
   "/offers",
   "/about",
   "/contact",
@@ -48,8 +47,8 @@ for (const path of PAGES) {
 
 test("every published item has a details page, a card and a working link", async ({ page, request }) => {
   const { data } = await service().from("items").select("slug, type").eq("is_published", true).not("slug", "like", "fx-%");
-  const base = { activity: "/activities", service: "/services", stay: "/stays", vehicle: "/transport" } as const;
-  expect(data!.length).toBe(19);
+  const base = { activity: "/activities", service: "/services" } as const;
+  expect(data!.length).toBe(14); // 11 activities and 3 services; no stays or vehicles
   for (const [type, listing] of Object.entries(base)) {
     await page.goto(listing);
     for (const item of data!.filter((i) => i.type === type)) {
@@ -85,7 +84,7 @@ test("SEO: structured data, robots, sitemap, noindex on unfinished and private p
   expect(data).toMatchObject({ "@type": "TouristTrip", name: "Pieter Both Hiking" });
   expect(data.offers).toBeUndefined(); // no price yet
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-  await page.goto("/transport/chauffeur-suv");
+  await page.goto("/services/airport-transfers");
   expect((await jsonLd())["@type"]).toBe("Product");
 
   const robots = await (await request.get("/robots.txt")).text();
@@ -96,7 +95,27 @@ test("SEO: structured data, robots, sitemap, noindex on unfinished and private p
   expect((await request.get("/pay/not-a-token")).status()).toBe(404);
 });
 
-test("the menu and the vehicle pop-up work from the keyboard", async ({ page }) => {
+test("Stays is coming soon: in the menu, with no listings or forms", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stays" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coming soon");
+  const main = page.getByRole("main");
+  await expect(main.locator("article, form")).toHaveCount(0);
+  await expect(main).not.toContainText(/resort|villa|hotel|apartment/i);
+  await expect(main.getByRole("link", { name: "Speak to a Planner" })).toBeVisible();
+  await page.goto("/stays/sample-resort-north");
+  await expect(page).toHaveURL("/stays");
+  expect((await request.get("/services/chauffeur-transfers")).status()).toBe(404);
+});
+
+test("no vehicle types or unconfirmed airport promises are stated", async ({ page }) => {
+  for (const path of ["/transport", "/services/airport-transfers", "/services"]) {
+    await page.goto(path);
+    await expect(page.getByRole("main")).not.toContainText(/saloon|suv|minivan|meet[ -]and[ -]greet|waiting time|flight tracking|chauffeur/i);
+  }
+});
+
+test("the menu works from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const menu = page.getByRole("button", { name: "Menu" });
@@ -105,16 +124,4 @@ test("the menu and the vehicle pop-up work from the keyboard", async ({ page }) 
   await expect(page.getByRole("navigation", { name: "Main, mobile" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("navigation", { name: "Main, mobile" })).toBeHidden();
-
-  await page.goto("/activities/pieter-both-hiking");
-  const open = page.getByRole("button", { name: "Add a private vehicle" });
-  await open.focus();
-  await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  const results = await new AxeBuilder({ page }).include("dialog").analyze();
-  expect(results.violations.map((v) => v.id)).toEqual([]);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(open).toBeFocused();
 });

@@ -32,7 +32,14 @@ export function agePayment(id: string, interval: string) {
   execFileSync("docker", ["exec", container, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql]);
 }
 
-type Fixture = { title: string; sub: string; price: number; unit: "per_person" | "per_group"; request?: boolean; max?: number };
+type Fixture = {
+  title: string;
+  sub: string;
+  price: number;
+  unit: "per_person" | "per_group" | "per_transfer";
+  request?: boolean;
+  max?: number;
+};
 
 /**
  * The real catalogue is still TBC (no prices, nothing payable), so payment tests
@@ -45,22 +52,23 @@ export const FIXTURES: Record<string, Fixture> = {
   "fx-charter": { title: "Fixture Charter", sub: "beneath-the-surface", price: 1140, unit: "per_group", request: true, max: 6 },
   "fx-cruise": { title: "Fixture Cruise", sub: "cruises-charters", price: 600, unit: "per_group", max: 8 },
   "fx-thrill": { title: "Fixture Thrill", sub: "thrills-on-the-water", price: 50, unit: "per_person" },
+  "fx-service": { title: "Fixture Service", sub: "services", price: 65, unit: "per_transfer" },
 };
 
 export async function ensureFixtures(slugs: string[]) {
   const db = service();
   for (const slug of slugs) {
     const f = FIXTURES[slug];
-    const { data: sub, error: subError } = await db.from("categories").select("id, parent_id").eq("slug", f.sub).single();
+    const { data: sub, error: subError } = await db.from("categories").select("id, parent_id, kind").eq("slug", f.sub).single();
     if (subError) throw subError;
     const { error } = await db.from("items").upsert(
       {
-        type: "activity",
+        type: sub.kind === "services" ? "service" : "activity",
         slug,
         title: f.title,
         summary: "A test fixture.",
-        category_id: sub.parent_id,
-        subcategory_id: sub.id,
+        category_id: sub.parent_id ?? sub.id,
+        subcategory_id: sub.parent_id ? sub.id : null,
         price: f.price,
         price_unit: f.unit,
         max_guests: f.max ?? null,

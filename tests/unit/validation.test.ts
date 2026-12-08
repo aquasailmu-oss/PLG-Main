@@ -23,8 +23,10 @@ describe("selection", () => {
     ["a past date", { date: addDays(todayInMauritius(), -1) }],
     ["an impossible date", { date: "2027-02-30" }],
     ["no guests", { guests: "0" }],
-    ["a vehicle without a hotel", { vehicle: "chauffeur-suv" }],
-    ["a vehicle returning before it leaves", { vehicle: "chauffeur-suv", vehicleHotel: "Hotel", vehicleTo: addDays(soon, -1) }],
+    ["transport without a pickup", { transport: "on" }],
+    ["a different drop-off left empty", { transport: "on", pickupHotel: "Hotel", otherDropoff: "on" }],
+    ["a transfer without a flight number", { airport: "arrival", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel", luggage: "2" }],
+    ["a transfer without luggage", { airport: "arrival", arrivalFlight: "XX123", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel" }],
     ["an end date before the start", { endDate: addDays(soon, -2) }],
   ])("rejects %s", (_, extra) => expect(select(extra).success).toBe(false));
 });
@@ -64,6 +66,42 @@ describe("booking details", () => {
   it("offers a code for every country, including Mauritius", () => {
     expect(dialCodes().length).toBeGreaterThan(200);
     expect(dialCodes()).toContainEqual({ country: "MU", label: "Mauritius (+230)" });
+  });
+});
+
+describe("airport transfer on its own", () => {
+  const read = (extra: Record<string, string>) =>
+    readSelection(new URLSearchParams({ item: "airport-transfers", airportGuests: "3", luggage: "4", ...extra }));
+  const later = addDays(soon, 7);
+
+  it("takes its date and party from the transfer, and reuses the arrival hotel", () => {
+    const result = read({
+      airport: "return",
+      arrivalFlight: "xx 123",
+      arrivalAt: `${soon}T06:10`,
+      arrivalHotel: "Grand Baie",
+      departureFlight: "XX124",
+      departureAt: `${later}T21:00`,
+    });
+    expect(result.data).toMatchObject({
+      date: soon,
+      guests: 3,
+      airport: { luggage: 4, arrival: { flight: "XX 123" }, departure: { place: "Grand Baie" } },
+    });
+  });
+
+  it("needs a direction, and a departure after the arrival", () => {
+    expect(read({}).success).toBe(false);
+    expect(
+      read({
+        airport: "return",
+        arrivalFlight: "XX1",
+        arrivalAt: `${later}T06:00`,
+        arrivalHotel: "Hotel",
+        departureFlight: "XX2",
+        departureAt: `${soon}T06:00`,
+      }).success,
+    ).toBe(false);
   });
 });
 

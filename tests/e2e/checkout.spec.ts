@@ -204,7 +204,7 @@ test("an expired checkout link offers a fresh start and takes no money", async (
 
 test("a date within 7 days is paid in full; a fixed-price service pays online", async ({ page }) => {
   const email = uniqueEmail();
-  const panel = await choose(page, "/services/chauffeur-transfers", futureDate(1, 5), 2);
+  const panel = await choose(page, "/services/fx-service", futureDate(1, 5), 2);
   await expect(panel.getByText("Dates within 7 days are paid in full.")).toBeVisible();
   await panel.getByRole("button", { name: "Reserve now" }).click();
   await fillDetails(page, email);
@@ -229,7 +229,7 @@ test("request to book: planner confirms a price, guest pays from the link", asyn
 
   await signIn(page);
   await page.goto(`/admin/bookings/${booking.id}`);
-  await page.getByLabel("Confirmed total (EUR)").fill("1200");
+  await page.getByRole("spinbutton", { name: "Fixture Charter" }).fill("1200");
   await page.getByLabel("Charge now").selectOption("deposit");
   await page.getByRole("button", { name: "Confirm and email link" }).click();
   const link = await page.getByLabel(/Payment link \(shown once/).inputValue();
@@ -240,59 +240,122 @@ test("request to book: planner confirms a price, guest pays from the link", asyn
   expect(booking).toMatchObject({ status: "deposit_paid", total: 1200, deposit: 360 });
 });
 
-test("the vehicle pop-up adds a separate vehicle request to a booking", async ({ page }) => {
+test("private transport is priced from the pickup, paid with the activity and shown on the bill", async ({ page }) => {
   const email = uniqueEmail();
-  const date = futureDate();
-  const panel = await choose(page, "/activities/fx-hike", date, 4);
-  await panel.getByRole("button", { name: "Add a private vehicle" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add a private vehicle" });
-  await expect(dialog.getByRole("radio", { name: /Saloon/ })).toBeDisabled(); // 3 seats, 4 guests
-  await dialog.getByRole("button", { name: "Add to my booking" }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Choose a vehicle.");
-  await dialog.getByRole("radio", { name: /SUV/ }).check();
-  await dialog.getByLabel("Your hotel or address").fill("Sample Villa Le Morne");
-  await dialog.getByRole("button", { name: "Add to my booking" }).click();
-  await expect(dialog).toBeHidden();
+  const panel = await choose(page, "/activities/fx-hike", futureDate(), 2);
+  await panel.getByRole("checkbox", { name: "Add private transport" }).check();
+  await expect(panel).not.toContainText("Private transport: from"); // nothing until the pickup is set
+  await panel.getByLabel("Pickup location").fill("Bel Ombre");
+  await expect(panel).toContainText("€40 · Rs 2,000");
+  await expect(panel).toContainText("Total€220");
   await panel.getByRole("button", { name: "Reserve now" }).click();
-  await expect(page.getByText("Vehicle request")).toBeVisible();
+
+  const summary = page.getByRole("region", { name: "Fixture Hike" });
+  await expect(summary).toContainText("Private transport: from Bel Ombre, back to Bel Ombre€40 · Rs 2,000");
+  await expect(summary).toContainText("Total€220");
+  await expect(page.getByLabel(/Your hotel or address/)).toHaveValue("Bel Ombre");
   await fillDetails(page, email);
   await page.getByRole("button", { name: "Continue to payment" }).click();
-  await expect(page.getByRole("button", { name: "Pay €108" })).toBeVisible(); // vehicle not included
+  await expect(page.getByRole("main")).toContainText("€40 · Rs 2,000");
+  await page.getByRole("button", { name: "Pay €66" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  await page.getByRole("link", { name: "View receipt" }).click();
+  await expect(page.locator("article")).toContainText("Private transport: from Bel Ombre");
+  await expect(page.locator("article")).toContainText("Booking total€220");
 
   const bookings = await bookingFor(email);
-  expect(bookings).toHaveLength(2);
-  const vehicle = bookings.find((b) => b.item.type === "vehicle")!;
-  const activity = bookings.find((b) => b.item.type === "activity")!;
-  expect(vehicle).toMatchObject({
-    status: "requested",
-    parent_booking_id: activity.id,
-    hotel: "Sample Villa Le Morne",
-    date,
-    total: null,
-  });
+  expect(bookings).toHaveLength(1); // one order, not a separate transport booking
+  expect(bookings[0]).toMatchObject({ total: 220, transport: { pickup: { place: "Bel Ombre" } } });
 });
 
-test("a vehicle on its own is a request, and a stay is an enquiry", async ({ page }) => {
+test("an unpriced journey turns the whole order into a request the planner prices line by line", async ({ page }) => {
   const email = uniqueEmail();
-  const panel = await choose(page, "/transport/chauffeur-suv", futureDate(), 2);
+  const panel = await choose(page, "/activities/fx-hike", futureDate(), 2);
+  await panel.getByRole("checkbox", { name: "Add private transport" }).check();
+  await panel.getByLabel("Pickup location").fill("12 Some Street");
+  await expect(panel).toContainText("Price to be confirmed by a planner");
+  await panel.getByLabel("Which area is it in?").selectOption({ label: "South coast" });
+  await expect(panel).toContainText("€40"); // priced once the area is known
+  await panel.getByRole("checkbox", { name: "Drop me off somewhere else" }).check();
+  await panel.getByLabel("Drop-off location").fill("Grand Baie");
+  await expect(panel).toContainText("Price to be confirmed by a planner");
+  await expect(panel).toContainText("Total to be confirmed by a planner");
   await panel.getByRole("button", { name: "Request to book" }).click();
-  await page.getByLabel("Your hotel or address").fill("Grand Baie");
+  await expect(page.getByRole("region", { name: "Fixture Hike" })).toContainText("EstimateTo be confirmed by a planner");
   await fillDetails(page, email);
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/\/booking\/requested/);
-  expect((await bookingFor(email))[0]).toMatchObject({ status: "requested", hotel: "Grand Baie" });
+  let [booking] = await bookingFor(email);
+  expect(booking).toMatchObject({ status: "requested", total: null, payments: [] });
+
+  await signIn(page);
+  await page.goto(`/admin/bookings/${booking.id}`);
+  await expect(page.getByRole("main")).toContainText("Drop off atGrand Baie");
+  await page.getByRole("spinbutton", { name: /Private transport/ }).fill("55");
+  await page.getByLabel("Charge now").selectOption("outstanding");
+  await page.getByRole("button", { name: "Confirm and email link" }).click();
+  const link = await page.getByLabel(/Payment link \(shown once/).inputValue();
+  const mail = (await mailTo(email)).find((m) => m.text.includes(link));
+  expect(mail?.text).toContain("back to Grand Baie: €55");
+  await page.goto(link);
+  await expect(page.getByRole("main")).toContainText("back to Grand Baie€55");
+  await page.getByRole("button", { name: "Pay €235" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  [booking] = await bookingFor(email);
+  expect(booking).toMatchObject({ status: "paid", total: 235 });
+});
+
+test("airport transfer on its own, and added to an activity from the cart", async ({ page }) => {
+  const email = uniqueEmail();
+  const arrive = futureDate();
+  await page.goto("/services/airport-transfers");
+  const panel = page.locator("#reserve");
+  await panel.getByLabel("Direction").selectOption("arrival");
+  await panel.getByLabel("Arrival flight number").fill("xx123");
+  await panel.getByLabel("Arrival date and time").fill(`${arrive}T06:30`);
+  await panel.getByLabel("Destination hotel").fill("Bel Ombre");
+  await panel.getByLabel("Bags").fill("3");
+  await expect(panel).toContainText("€30 · Rs 1,500");
+  await panel.getByRole("button", { name: "Request to book" }).click(); // booking mode is TBC
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page).toHaveURL(/\/booking\/requested/);
+  const [own] = await bookingFor(email);
+  expect(own).toMatchObject({ status: "requested", date: arrive, total: 30, airport: { direction: "arrival", luggage: 3 } });
+  expect(own.item.slug).toBe("airport-transfers");
 
   const guest = uniqueEmail();
-  await page.goto("/stays/sample-resort-north");
+  await page.goto(`/cart?item=fx-hike&date=${arrive}&guests=2`);
+  await page.getByText("Add an airport transfer").click();
+  await page.getByLabel("Direction").selectOption("departure");
+  await page.getByLabel("Departure flight number").fill("XX124");
+  await page.getByLabel("Departure date and time").fill(`${arrive}T22:00`);
+  await page.getByLabel("Pickup hotel").fill("Bel Ombre");
+  await page.getByLabel("Bags").fill("2");
+  await page.getByRole("button", { name: "Update my order" }).click();
+  const summary = page.getByRole("region", { name: "Fixture Hike" });
+  await expect(summary).toContainText("Airport transfer: departure, to the airport from Bel Ombre€32 · Rs 1,600");
+  await expect(summary).toContainText("Estimate€212");
+  // The transfer service is not yet instant book, so the whole order is a request.
+  await fillDetails(page, guest);
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page).toHaveURL(/\/booking\/requested/);
+  const orders = await bookingFor(guest);
+  expect(orders).toHaveLength(1);
+  expect(orders[0]).toMatchObject({ status: "requested", total: 212 });
+});
+
+test("a concierge enquiry still works", async ({ page }) => {
+  const guest = uniqueEmail();
+  await page.goto("/services/concierge");
   const form = page.locator("#reserve");
-  await form.getByLabel("Name", { exact: true }).fill("Stay Guest");
+  await form.getByLabel("Name", { exact: true }).fill("Test Guest");
   await form.getByLabel("Email", { exact: true }).fill(guest);
-  await form.getByLabel(/Message/).fill("Two rooms for a week, please.");
+  await form.getByLabel(/Message/).fill("A table for two, please.");
   await form.getByRole("button", { name: "Send enquiry" }).click();
   await expect(form.getByRole("status")).toContainText("Thank you");
   const { data } = await service().from("enquiries").select("*, item:items (slug)").eq("contact->>email", guest);
-  expect(data).toHaveLength(1);
-  expect(data![0].item).toEqual({ slug: "sample-resort-north" });
+  expect(data![0].item).toEqual({ slug: "concierge" });
   expect(await mailTo(guest)).toHaveLength(1);
 });
 

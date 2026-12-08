@@ -28,6 +28,14 @@ export default defineConfig({
       EMAIL_OUTBOX_DIR: "test-results-outbox",
       RESEND_API_KEY: "",
       RATE_LIMIT_MULTIPLIER: "1000",
+      // Priced journeys for tests only: the real data/transport.json is all TBC.
+      // Only fixture activities and the South zone get prices.
+      TRANSPORT_TEST_JSON: JSON.stringify({
+        exchangeRates: { EUR: 50, GBP: null, USD: null },
+        guestsPerVehicle: 4,
+        activities: { "fx-hike": { basis: "per_vehicle", prices: { south: 2000 } } },
+        airport: { basis: "per_vehicle", fromAirport: { south: 1500 }, toAirport: { south: 1600 } },
+      }),
     },
   },
 });
