@@ -140,6 +140,22 @@ describe("capture", () => {
   });
 });
 
+describe("receipts", () => {
+  it("numbers each payment once, in order and without gaps", async () => {
+    const made = [];
+    for (let i = 0; i < 3; i++) made.push(await claimed({ itemId, date: futureDate() }));
+    expect((await payment(made[0].payment.id)).receipt_number).toBeNull();
+    // all three confirmed at the same moment, one of them twice
+    await Promise.all([...made.map((b) => complete(b)), complete(made[0])]);
+    const numbers = await Promise.all(made.map(async (b) => (await payment(b.payment.id)).receipt_number as string));
+    const sequence = numbers.map((n) => Number(n.match(/^PLG-R-\d{4}-(\d{6})$/)![1])).sort((a, b) => a - b);
+    expect(sequence).toEqual([sequence[0], sequence[0] + 1, sequence[0] + 2]);
+
+    await rpc("apply_refund", { p_payment_id: made[0].payment.id, p_capture_id: made[0].capture, p_refund_id: randomUUID(), p_amount: 1 });
+    expect((await payment(made[0].payment.id)).receipt_number).toBe(numbers[0]);
+  });
+});
+
 describe("refunds", () => {
   const refund = (b: { payment: { id: string }; capture: string }, id: string, amount: number) =>
     rpc<Applied>("apply_refund", { p_payment_id: b.payment.id, p_capture_id: b.capture, p_refund_id: id, p_amount: amount });

@@ -298,13 +298,59 @@ test("a vehicle on its own is a request, and a stay is an enquiry", async ({ pag
 
 test("form errors keep what the guest typed", async ({ page }) => {
   await page.goto(`/cart?item=fx-hike&date=${futureDate()}&guests=2`);
-  await page.getByLabel("Name", { exact: true }).fill("T");
-  await page.getByLabel("Email", { exact: true }).fill("kept@example.test");
+  await fillDetails(page, "kept@example.test");
+  await page.getByLabel("Full name").fill("T");
+  await page.getByLabel("Country code").selectOption("FR");
+  await page.getByLabel("Contact number").fill("12");
+  await page.getByLabel("Contact number").fill("1234");
   await page.getByLabel(/Anything we should know/).fill("Early start is fine");
-  await page.getByRole("checkbox", { name: /I accept/ }).check();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.getByRole("button", { name: "Continue to payment" }).click();
+    await expect(page.getByText("Enter your full name")).toBeVisible();
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue("kept@example.test");
+    await expect(page.getByLabel("Country code")).toHaveValue("FR");
+    await expect(page.getByLabel("Gender")).toHaveValue("female");
+    await expect(page.getByLabel("NIC or passport number")).toHaveValue("p1234567");
+    await expect(page.getByLabel(/Anything we should know/)).toHaveValue("Early start is fine");
+    await expect(page.getByRole("checkbox", { name: /I accept/ })).toBeChecked();
+  }
+});
+
+test("guest details are saved for the planner only, and each payment gets a numbered receipt", async ({ page }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/activities/fx-hike", futureDate(), 2);
+  await panel.getByRole("button", { name: "Reserve now" }).click();
+  await fillDetails(page, email);
   await page.getByRole("button", { name: "Continue to payment" }).click();
-  await expect(page.getByText("Tell us your name")).toBeVisible();
-  await expect(page.getByLabel("Email", { exact: true })).toHaveValue("kept@example.test");
-  await expect(page.getByLabel(/Anything we should know/)).toHaveValue("Early start is fine");
-  await expect(page.getByRole("checkbox", { name: /I accept/ })).toBeChecked();
+  await expect(page).toHaveURL(/\/checkout\//);
+  const token = page.url().split("/").pop()!;
+  await expect(page.getByRole("main")).not.toContainText("P1234567");
+  expect((await page.request.get(`/booking/receipt/${token}`)).status()).toBe(404); // nothing paid yet
+
+  await page.getByRole("button", { name: "Pay €54" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  const [booking] = await bookingFor(email);
+  expect(booking.contact.phone).toBe("+23052512345");
+  const guest = await service().from("booking_guests").select("*").eq("booking_id", booking.id).single();
+  expect(guest.data).toMatchObject({ full_name: "Test Guest", id_number: "P1234567", age: 34, gender: "female" });
+
+  const number: string = booking.payments[0].receipt_number;
+  expect(number).toMatch(/^PLG-R-\d{4}-\d{6}$/);
+  await expect(page.getByRole("main")).toContainText(number);
+  await page.getByRole("link", { name: "View receipt" }).click();
+  const receipt = page.locator("article");
+  await expect(receipt).toContainText(number);
+  await expect(receipt).toContainText("CurrencyEUR (Euro)");
+  await expect(receipt).toContainText("Amount received€54");
+  await expect(receipt).not.toContainText("P1234567");
+
+  const mail = (await mailTo(email)).find((m) => m.subject.includes(number));
+  expect(mail?.text).toContain(`Receipt number: ${number}`);
+  expect(mail?.text).toContain("Currency: EUR (Euro)");
+  expect(mail?.text).not.toContain("P1234567");
+
+  await signIn(page);
+  await page.goto(`/admin/bookings/${booking.id}`);
+  await expect(page.getByRole("main")).toContainText("NIC / passportP1234567");
+  await expect(page.getByRole("cell", { name: number })).toBeVisible();
 });

@@ -3,7 +3,9 @@ import { isAllowedAdmin } from "@/lib/admin/allow-list";
 import { itemSchema } from "@/lib/admin/schemas";
 import { addDays, todayInMauritius } from "@/lib/dates";
 import { hashToken, isTokenShaped, newReference, newToken } from "@/lib/tokens";
-import { readSelection } from "@/lib/validation";
+import { checkoutSchema, readSelection } from "@/lib/validation";
+import { dialCodes } from "@/lib/dial-codes";
+import { internationalNumber } from "@/lib/phone";
 
 const soon = addDays(todayInMauritius(), 20);
 const select = (extra: Record<string, string>) =>
@@ -25,6 +27,44 @@ describe("selection", () => {
     ["a vehicle returning before it leaves", { vehicle: "chauffeur-suv", vehicleHotel: "Hotel", vehicleTo: addDays(soon, -1) }],
     ["an end date before the start", { endDate: addDays(soon, -2) }],
   ])("rejects %s", (_, extra) => expect(select(extra).success).toBe(false));
+});
+
+describe("booking details", () => {
+  const form = {
+    name: "Test Guest",
+    email: "A@Example.com",
+    phoneCountry: "MU",
+    phoneNumber: "5251 2345",
+    idNumber: " p1234567 ",
+    age: "34",
+    gender: "undisclosed",
+    accept: "on",
+  };
+
+  it("stores an international number and a tidy ID", () => {
+    expect(checkoutSchema.parse(form)).toMatchObject({ phone: "+23052512345", idNumber: "P1234567", email: "a@example.com", age: 34 });
+  });
+
+  it("reads numbers by their country", () => {
+    expect(internationalNumber("GB", "07911 123456")).toBe("+447911123456");
+    expect(internationalNumber("FR", "06 12 34 56 78")).toBe("+33612345678");
+    expect(internationalNumber("MU", "12")).toBeNull();
+    expect(internationalNumber("MU", "call me")).toBeNull();
+    expect(internationalNumber("XX", "52512345")).toBeNull();
+  });
+
+  it.each(["name", "phoneCountry", "phoneNumber", "idNumber", "age", "gender"])("requires %s", (field) => {
+    expect(checkoutSchema.safeParse({ ...form, [field]: "" }).success).toBe(false);
+  });
+
+  it.each([{ age: "0" }, { age: "130" }, { age: "ten" }, { idNumber: "<script>" }, { gender: "x" }])("rejects %o", (bad) => {
+    expect(checkoutSchema.safeParse({ ...form, ...bad }).success).toBe(false);
+  });
+
+  it("offers a code for every country, including Mauritius", () => {
+    expect(dialCodes().length).toBeGreaterThan(200);
+    expect(dialCodes()).toContainEqual({ country: "MU", label: "Mauritius (+230)" });
+  });
 });
 
 describe("admin rules", () => {

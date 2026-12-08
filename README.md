@@ -159,6 +159,16 @@ set in one place, **Admin > Add-ons > Package discount** (percentage or fixed am
 two together). While it is empty no saving is shown. A package is paid online only when both parts
 are instant book.
 
+## Booking details and receipts
+
+Booking and request forms collect the full name, email, contact number with country code, NIC or
+passport number, age and gender of the person booking. The ID number, age and gender are stored in
+`booking_guests`, shown only on the admin booking page, and left out of emails and receipts.
+
+Each payment received gets its own receipt (`PLG-R-<year>-000001`, no gaps), stating the currency
+(EUR). The guest gets it by email and can print it from the confirmation page. It is a payment
+receipt, not a VAT invoice.
+
 ## Using the admin
 
 | Page | What you do there |

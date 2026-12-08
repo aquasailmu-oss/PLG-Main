@@ -34,8 +34,13 @@ export async function choose(page: Page, path: string, date: string, guests = 2)
 }
 
 export async function fillDetails(page: Page, email: string) {
-  await page.getByLabel("Name", { exact: true }).fill("Test Guest");
+  await page.getByLabel("Full name").fill("Test Guest");
   await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Country code").selectOption("MU");
+  await page.getByLabel("Contact number").fill("5251 2345");
+  await page.getByLabel("NIC or passport number").fill("p1234567");
+  await page.getByLabel("Age").fill("34");
+  await page.getByLabel("Gender").selectOption("female");
   await page.getByRole("checkbox", { name: /I accept/ }).check();
 }
 
