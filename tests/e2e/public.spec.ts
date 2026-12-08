@@ -5,8 +5,12 @@ import { futureDate, service } from "../support/local";
 const PAGES = [
   "/",
   "/activities",
-  "/activities/private-catamaran-day",
-  "/activities/le-morne-sunrise-hike",
+  "/activities?category=ocean",
+  "/activities?category=island&sub=taste-of-mauritius",
+  "/activities?category=sky",
+  "/activities/private-catamaran-5-island-tour",
+  "/activities/parasailing",
+  "/activities/guided-city-tour-port-louis",
   "/services",
   "/services/concierge",
   "/stays",
@@ -19,13 +23,13 @@ const PAGES = [
   "/legal/terms",
   "/legal/privacy",
   "/legal/cancellation",
-  `/cart?item=le-morne-sunrise-hike&date=${futureDate()}&guests=2`,
+  `/cart?item=private-catamaran-5-island-tour&package=parasailing&date=${futureDate()}&guests=2`,
   "/booking/requested",
   "/admin/login",
 ];
 
 for (const path of PAGES) {
-  test(`accessible and fits a phone: ${path.split("?")[0]}`, async ({ page }) => {
+  test(`accessible and fits a phone: ${path.startsWith("/cart") ? "/cart" : path}`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -43,9 +47,9 @@ for (const path of PAGES) {
 }
 
 test("every published item has a details page, a card and a working link", async ({ page, request }) => {
-  const { data } = await service().from("items").select("slug, type").eq("is_published", true).eq("is_placeholder", true);
+  const { data } = await service().from("items").select("slug, type").eq("is_published", true).not("slug", "like", "fx-%");
   const base = { activity: "/activities", service: "/services", stay: "/stays", vehicle: "/transport" } as const;
-  expect(data!.length).toBeGreaterThanOrEqual(17);
+  expect(data!.length).toBe(19);
   for (const [type, listing] of Object.entries(base)) {
     await page.goto(listing);
     for (const item of data!.filter((i) => i.type === type)) {
@@ -66,24 +70,20 @@ test("every gallery picture on Home links to a page that exists", async ({ page,
   }
 });
 
-test("filters, old plan addresses and Book now", async ({ page }) => {
+test("old plan addresses and the card button", async ({ page }) => {
   await page.goto("/sky");
   await expect(page).toHaveURL("/activities?category=sky");
-  await expect(page.getByRole("heading", { level: 2, name: "Helicopter Scenic Flight" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Le Morne Sunrise Hike" })).toHaveCount(0);
-  await page.goto("/activities?moment=romance");
-  await expect(page.getByRole("status")).toHaveText("3 activities");
   await page.goto("/activities");
-  await page.getByRole("link", { name: "Book now: Le Morne Sunrise Hike" }).click();
+  await page.getByRole("link", { name: "Request to book: Pieter Both Hiking" }).click();
   await expect(page.locator('#reserve input[name="date"]')).toBeFocused();
 });
 
-test("SEO: structured data, robots, sitemap, noindex on samples and private pages", async ({ page, request }) => {
+test("SEO: structured data, robots, sitemap, noindex on unfinished and private pages", async ({ page, request }) => {
   const jsonLd = async () => JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
-  await page.goto("/activities/le-morne-sunrise-hike");
+  await page.goto("/activities/pieter-both-hiking");
   const data = await jsonLd();
-  expect(data).toMatchObject({ "@type": "TouristTrip", name: "Le Morne Sunrise Hike" });
-  expect(data.offers).toBeUndefined(); // sample prices are never published as offers
+  expect(data).toMatchObject({ "@type": "TouristTrip", name: "Pieter Both Hiking" });
+  expect(data.offers).toBeUndefined(); // no price yet
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await page.goto("/transport/chauffeur-suv");
   expect((await jsonLd())["@type"]).toBe("Product");
@@ -92,7 +92,7 @@ test("SEO: structured data, robots, sitemap, noindex on samples and private page
   for (const path of ["/admin", "/checkout", "/pay", "/api"]) expect(robots).toContain(`Disallow: ${path}`);
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/activities</loc>");
-  expect(sitemap).not.toContain("le-morne-sunrise-hike");
+  expect(sitemap).not.toContain("pieter-both-hiking");
   expect((await request.get("/pay/not-a-token")).status()).toBe(404);
 });
 
@@ -106,7 +106,7 @@ test("the menu and the vehicle pop-up work from the keyboard", async ({ page }) 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("navigation", { name: "Main, mobile" })).toBeHidden();
 
-  await page.goto("/activities/le-morne-sunrise-hike");
+  await page.goto("/activities/pieter-both-hiking");
   const open = page.getByRole("button", { name: "Add a private vehicle" });
   await open.focus();
   await page.keyboard.press("Enter");

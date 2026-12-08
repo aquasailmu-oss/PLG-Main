@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { anon, createBooking, futureDate, itemBySlug, service } from "../support/local";
+import { anon, createBooking, ensureFixtures, futureDate, hideFixtures, itemBySlug, service } from "../support/local";
 
 const PRIVATE = ["customers", "bookings", "payments", "payment_events", "enquiries", "rate_limits"];
 let itemId = "";
@@ -10,7 +10,8 @@ const password = randomUUID();
 let userId = "";
 
 beforeAll(async () => {
-  const item = await itemBySlug("le-morne-sunrise-hike");
+  await ensureFixtures(["fx-hike"]);
+  const item = await itemBySlug("fx-hike");
   itemId = item.id;
   await createBooking({ itemId, date: futureDate() });
   const hidden = await service()
@@ -26,6 +27,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await service().from("items").delete().eq("id", hiddenId);
   await service().auth.admin.deleteUser(userId);
+  await hideFixtures(["fx-hike"]);
 });
 
 async function signedIn() {
@@ -61,6 +63,7 @@ describe.each([
       client.from("payments").insert({ booking_id: randomUUID(), purpose: "full", amount: 1, token_hash: "x", expires_at: new Date().toISOString() }),
       client.from("items").update({ price: 1 }).eq("id", itemId),
       client.from("items").delete().eq("id", itemId),
+      client.from("package_rules").update({ discount_type: "percent", discount_value: 99 }).eq("id", true),
       client.from("availability").insert({ item_id: itemId, date: futureDate(), capacity: 0 }),
     ]);
     for (const attempt of attempts) expect(attempt.error).not.toBeNull();

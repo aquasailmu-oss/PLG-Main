@@ -24,7 +24,7 @@ type Payment = {
 test("instant booking: decline, retry, pay the deposit, then the balance link", async ({ page, request }) => {
   const email = uniqueEmail();
 
-  const panel = await choose(page, "/activities/le-morne-sunrise-hike", futureDate());
+  const panel = await choose(page, "/activities/fx-hike", futureDate());
   await panel.getByRole("checkbox", { name: /Photographer/ }).check();
   await expect(panel.getByText("€330", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Reserve now" }).click();
@@ -32,7 +32,7 @@ test("instant booking: decline, retry, pay the deposit, then the balance link", 
   // Cart: 2 x €90 + €150, 30% now. Prices added to the address are ignored.
   await expect(page).toHaveURL(/\/cart\?/);
   await page.goto(`${page.url()}&price=1&total=1`);
-  const summary = page.getByRole("region", { name: "Le Morne Sunrise Hike" });
+  const summary = page.getByRole("region", { name: "Fixture Hike" });
   await expect(summary).toContainText("Total€330");
   await expect(summary).toContainText("Deposit due now (30%)€99");
   await fillDetails(page, email);
@@ -118,7 +118,7 @@ test("instant booking: decline, retry, pay the deposit, then the balance link", 
 
 test("the webhook alone confirms a booking; bad signatures are refused; denial leaves it unpaid", async ({ page, request }) => {
   const email = uniqueEmail();
-  const panel = await choose(page, "/activities/rum-distillery-tasting", futureDate());
+  const panel = await choose(page, "/activities/fx-tasting", futureDate());
   await panel.getByRole("button", { name: "Reserve now" }).click();
   await fillDetails(page, email);
   await page.getByRole("button", { name: "Continue to payment" }).click();
@@ -160,7 +160,7 @@ test("the webhook alone confirms a booking; bad signatures are refused; denial l
 
 test("a capture left hanging is recovered while the guest waits", async ({ page, request }) => {
   const email = uniqueEmail();
-  const panel = await choose(page, "/activities/blue-bay-snorkelling", futureDate());
+  const panel = await choose(page, "/activities/fx-snorkel", futureDate());
   await panel.getByRole("button", { name: "Reserve now" }).click();
   await fillDetails(page, email);
   await page.getByRole("button", { name: "Continue to payment" }).click();
@@ -184,7 +184,7 @@ test("a capture left hanging is recovered while the guest waits", async ({ page,
 
 test("an expired checkout link offers a fresh start and takes no money", async ({ page, request }) => {
   const email = uniqueEmail();
-  const panel = await choose(page, "/activities/blue-bay-snorkelling", futureDate());
+  const panel = await choose(page, "/activities/fx-snorkel", futureDate());
   await panel.getByRole("button", { name: "Reserve now" }).click();
   await fillDetails(page, email);
   await page.getByRole("button", { name: "Continue to payment" }).click();
@@ -218,7 +218,7 @@ test("a date within 7 days is paid in full; a fixed-price service pays online", 
 
 test("request to book: planner confirms a price, guest pays from the link", async ({ page }) => {
   const email = uniqueEmail();
-  const panel = await choose(page, "/activities/private-catamaran-day", futureDate(), 4);
+  const panel = await choose(page, "/activities/fx-charter", futureDate(), 4);
   await panel.getByRole("button", { name: "Request to book" }).click();
   await expect(page.getByText("Nothing is charged now.", { exact: false })).toBeVisible();
   await fillDetails(page, email);
@@ -243,7 +243,7 @@ test("request to book: planner confirms a price, guest pays from the link", asyn
 test("the vehicle pop-up adds a separate vehicle request to a booking", async ({ page }) => {
   const email = uniqueEmail();
   const date = futureDate();
-  const panel = await choose(page, "/activities/le-morne-sunrise-hike", date, 4);
+  const panel = await choose(page, "/activities/fx-hike", date, 4);
   await panel.getByRole("button", { name: "Add a private vehicle" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a private vehicle" });
   await expect(dialog.getByRole("radio", { name: /Saloon/ })).toBeDisabled(); // 3 seats, 4 guests
@@ -297,7 +297,7 @@ test("a vehicle on its own is a request, and a stay is an enquiry", async ({ pag
 });
 
 test("form errors keep what the guest typed", async ({ page }) => {
-  await page.goto(`/cart?item=le-morne-sunrise-hike&date=${futureDate()}&guests=2`);
+  await page.goto(`/cart?item=fx-hike&date=${futureDate()}&guests=2`);
   await page.getByLabel("Name", { exact: true }).fill("T");
   await page.getByLabel("Email", { exact: true }).fill("kept@example.test");
   await page.getByLabel(/Anything we should know/).fill("Early start is fine");

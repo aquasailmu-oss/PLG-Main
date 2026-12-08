@@ -7,7 +7,7 @@ import { readSelection } from "@/lib/validation";
 
 const soon = addDays(todayInMauritius(), 20);
 const select = (extra: Record<string, string>) =>
-  readSelection(new URLSearchParams({ item: "le-morne-sunrise-hike", date: soon, guests: "2", ...extra }));
+  readSelection(new URLSearchParams({ item: "pieter-both-hiking", date: soon, guests: "2", ...extra }));
 
 describe("selection", () => {
   it("accepts a normal choice and drops anything like a price", () => {
@@ -44,6 +44,9 @@ describe("admin rules", () => {
     description: "",
     price: "",
     price_unit: "per_night",
+    subcategory_id: "",
+    status: "live",
+    request_only: "",
     duration: "",
     max_guests: "",
     youtube_url: "",

@@ -17,7 +17,7 @@ export const uniqueEmail = () => `e2e-${Date.now()}-${Math.floor(Math.random() *
 export async function bookingFor(email: string) {
   const { data, error } = await service()
     .from("bookings")
-    .select("*, item:items (slug, type), payments (*)")
+    .select("*, item:items!bookings_item_id_fkey (slug, type), payments (*)")
     .eq("contact->>email", email)
     .order("created_at");
   if (error) throw error;

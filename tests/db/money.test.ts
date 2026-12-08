@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
-import { agePayment, createBooking, futureDate, hash, itemBySlug, service } from "../support/local";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { agePayment, createBooking, ensureFixtures, futureDate, hash, hideFixtures, itemBySlug, service } from "../support/local";
 
 const db = service();
 let itemId = "";
+afterAll(() => hideFixtures(["fx-hike"]));
 beforeAll(async () => {
-  itemId = (await itemBySlug("le-morne-sunrise-hike")).id;
+  await ensureFixtures(["fx-hike"]);
+  itemId = (await itemBySlug("fx-hike")).id;
 });
 
 async function rpc<T = unknown>(name: string, args: Record<string, unknown>): Promise<T> {

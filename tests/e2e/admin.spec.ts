@@ -42,7 +42,10 @@ test("create an item, add a picture, video, question and blackout date, and publ
   await page.getByLabel("Title").fill("E2E Test Sail");
   await page.getByLabel("Web address (slug)").fill(slug);
   await page.getByLabel("Class (must match the type)").selectOption({ label: "Ocean" });
+  await page.getByLabel("Sub-category (activities)").selectOption({ label: "Ocean › Beneath the Surface" });
   await page.getByLabel("Price in EUR").fill("40");
+  await page.getByLabel("Price unit").selectOption("per_person");
+  await page.getByLabel("Booking mode").selectOption({ label: "Instant book: pay online" });
   await page.getByLabel("YouTube link").fill("https://example.com/video");
   await page.getByRole("button", { name: "Create item" }).click();
   await expect(page.getByText("This is not a valid YouTube link")).toBeVisible();
@@ -62,7 +65,7 @@ test("create an item, add a picture, video, question and blackout date, and publ
   // Published without a video: no Watch section.
   await page.goto(`/activities/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Test Sail");
-  await expect(page.getByRole("heading", { name: "Watch" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Watch", exact: true })).toHaveCount(0);
 
   await page.goto(editUrl);
   await page.getByLabel("YouTube link").fill(`https://youtu.be/${VIDEO}`);
@@ -132,7 +135,7 @@ test("admin lists open, a booking status can be changed, and sign out works", as
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   }
-  const item = await itemBySlug("le-morne-sunrise-hike");
+  const item = await itemBySlug("fx-hike");
   const booking = await createBooking({ itemId: item.id, date: futureDate(), status: "requested" });
   await page.goto("/admin/bookings?status=requested");
   await page.locator(`a[href="/admin/bookings/${booking.id}"]`).click();

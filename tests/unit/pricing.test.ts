@@ -3,6 +3,7 @@ import { bookingMode } from "@/lib/booking-mode";
 import { todayInMauritius } from "@/lib/dates";
 import { toDecimalString } from "@/lib/money";
 import { depositPlan, quote } from "@/lib/pricing";
+import { tbcFields } from "@/lib/tbc";
 
 const addOn = (price: number, price_unit: "per_booking" | "per_person") => ({ slug: "x", name: "X", price, price_unit });
 
@@ -32,6 +33,60 @@ describe("quote", () => {
 
   it("returns nothing for price on request", () => {
     expect(quote({ item: { price: null, price_unit: "per_group" }, guests: 1, date: "2027-01-10", addOns: [] })).toBeNull();
+  });
+});
+
+describe("package", () => {
+  const cruise = { price: 600, price_unit: "per_group" as const };
+  const thrill = { slug: "t", title: "Thrill", price: 50, price_unit: "per_person" as const };
+  const pair = (rule: { discount_type: "percent" | "fixed" | null; discount_value: number | null }, item = thrill) =>
+    quote({ item: cruise, guests: 2, date: "2027-01-10", addOns: [], bundle: { item, rule } });
+
+  it("claims no saving while the discount is TBC", () => {
+    const q = pair({ discount_type: null, discount_value: null });
+    expect(q).toMatchObject({ total: 700, saving: 0 });
+    expect(q?.addOns.map((a) => a.slug)).toEqual(["t"]);
+  });
+
+  it("takes a percentage off the two together", () => {
+    const q = pair({ discount_type: "percent", discount_value: 10 });
+    expect(q).toMatchObject({ total: 630, saving: 70 });
+    expect(q?.addOns).toContainEqual({ slug: "package-saving", name: "Package saving", amount: -70 });
+  });
+
+  it("takes a fixed amount off once, never more than the pair costs", () => {
+    expect(pair({ discount_type: "fixed", discount_value: 25 })).toMatchObject({ total: 675, saving: 25 });
+    expect(pair({ discount_type: "fixed", discount_value: 9999 })).toMatchObject({ total: 0, saving: 700 });
+  });
+
+  it("gives no total while either price is TBC", () => {
+    expect(pair({ discount_type: "percent", discount_value: 10 }, { ...thrill, price: null as unknown as number })).toBeNull();
+  });
+});
+
+describe("TBC", () => {
+  it("lists what an experience is missing", () => {
+    expect(
+      tbcFields({
+        type: "activity",
+        price: null,
+        price_unit: null,
+        duration: null,
+        max_guests: null,
+        inclusions: [],
+        exclusions: [],
+        request_only: null,
+        area: "east",
+      }),
+    ).toEqual([
+      "price",
+      "per person or per group",
+      "duration",
+      "maximum guests",
+      "included",
+      "not included",
+      "booking mode",
+    ]);
   });
 });
 
@@ -73,7 +128,17 @@ describe("helpers", () => {
   });
 
   it("chooses how each item is booked", () => {
-    const base = { type: "activity" as const, price: 10, request_only: false, enquiry_only: false, is_placeholder: false };
+    const base = {
+      type: "activity" as const,
+      price: 10,
+      price_unit: "per_person" as const,
+      request_only: false,
+      enquiry_only: false,
+      is_placeholder: false,
+    };
+    // TBC values always mean "request to book"
+    expect(bookingMode({ ...base, request_only: null })).toBe("request");
+    expect(bookingMode({ ...base, price_unit: null })).toBe("request");
     expect(bookingMode(base)).toBe("instant");
     expect(bookingMode({ ...base, request_only: true })).toBe("request");
     expect(bookingMode({ ...base, price: null })).toBe("request");
