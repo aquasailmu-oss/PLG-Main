@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "PrimaLuxGo · Private Mauritius", template: "%s · PrimaLuxGo" },
-  description: "Private, unhurried days in Mauritius: ocean, island and sky experiences, stays, transport and services.",
+  description: "Private, unhurried days in Mauritius: ocean and island experiences, stays, transport and services.",
   openGraph: { siteName: "PrimaLuxGo", type: "website" },
 };
 

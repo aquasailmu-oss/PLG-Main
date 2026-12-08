@@ -2,17 +2,18 @@ import "server-only";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { siteUrl } from "@/lib/env";
 import { formatPrice, fromCents, toCents } from "@/lib/money";
+import { addOnNames } from "@/lib/booking/lines";
 import { adminDb } from "@/lib/supabase/admin";
 import type { Booking, Enquiry, Payment, PaymentPurpose } from "@/lib/types";
 import { sendEmail } from "./send";
 import { render } from "./templates";
 
-type BookingWithItem = Booking & { item: { title: string }; payments: Payment[] };
+type BookingWithItem = Booking & { item: { title: string }; bundled: { title: string } | null; payments: Payment[] };
 
 async function loadBooking(id: string): Promise<BookingWithItem> {
   const { data, error } = await adminDb()
     .from("bookings")
-    .select("*, item:items (title), payments (*)")
+    .select("*, item:items!bookings_item_id_fkey (title), bundled:items!bookings_package_item_id_fkey (title), payments (*)")
     .eq("id", id)
     .single();
   if (error) throw new Error(error.message);
@@ -28,7 +29,9 @@ function rows(b: BookingWithItem): [string, string][] {
     ["Date", b.end_date && b.end_date !== b.date ? `${formatDate(b.date)} to ${formatDate(b.end_date)}` : formatDate(b.date)],
     ["Guests", String(b.guests)],
   ];
-  if (b.add_ons.length) list.push(["Add-ons", b.add_ons.map((a) => a.name).join(", ")]);
+  if (b.bundled) list.push(["Package with", b.bundled.title]);
+  const extras = addOnNames(b, b.bundled?.title);
+  if (extras.length) list.push(["Add-ons", extras.join(", ")]);
   if (b.hotel) list.push(["Hotel", b.hotel]);
   if (b.pickup_time) list.push(["Pickup time", b.pickup_time]);
   return list;

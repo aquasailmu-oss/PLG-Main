@@ -50,7 +50,10 @@ export async function deleteItem(itemId: string): Promise<AdminState> {
   await requireAdmin();
   id.parse(itemId);
   const db = adminDb();
-  const bookings = await db.from("bookings").select("id", { count: "exact", head: true }).eq("item_id", itemId);
+  const bookings = await db
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .or(`item_id.eq.${itemId},package_item_id.eq.${itemId}`);
   if (bookings.error) return { message: bookings.error.message };
   if (bookings.count) return { message: "This item has bookings, so it cannot be deleted. Unpublish it instead." };
   const images = await db.from("item_images").select("path").eq("item_id", itemId);

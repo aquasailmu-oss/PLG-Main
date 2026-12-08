@@ -6,7 +6,7 @@ import { addDays, formatDate, todayInMauritius } from "@/lib/dates";
 
 type Row = { id: string; reference: string; date: string; status: string; contact: { name: string }; item: { title: string } };
 
-const SELECT = "id, reference, date, status, contact, item:items (title)";
+const SELECT = "id, reference, date, status, contact, item:items!bookings_item_id_fkey (title)";
 
 function Bookings({ title, list, empty }: { title: string; list: Row[]; empty: string }) {
   return (

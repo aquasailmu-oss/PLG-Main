@@ -36,7 +36,7 @@ async function insertBooking(payload: Record<string, unknown>): Promise<{ id: st
 export async function createBooking(selection: Selection, details: Details): Promise<Created> {
   const priced = await priceSelection(selection);
   if (!priced.ok) return priced;
-  const { item, mode, quote, plan, vehicle } = priced.value;
+  const { item, mode, quote, plan, vehicle, addOns, bundled } = priced.value;
 
   const reference = newReference();
   const { token, hash } = newToken();
@@ -50,12 +50,14 @@ export async function createBooking(selection: Selection, details: Details): Pro
   const booking = await insertBooking({
     ...base,
     item_id: item.id,
+    package_item_id: bundled?.id,
     reference,
     date: selection.date,
     end_date: item.price_unit === "per_day" ? selection.endDate : undefined,
     total: quote?.total ?? null, // for a request this is the estimate a planner confirms
     deposit: plan?.deposit ?? null,
-    add_ons: quote?.addOns ?? [],
+    // Without a full price, keep the choices so the planner sees them.
+    add_ons: quote?.addOns ?? addOns.map((a) => ({ slug: a.slug, name: a.name, amount: null })),
     hotel: details.hotel ?? selection.vehicleHotel,
     ...(mode === "instant" && plan
       ? {

@@ -20,7 +20,7 @@ const ARCHES: Record<string, ArtName> = { ocean: "archOcean", island: "archIslan
 export default async function Home() {
   const [categories, items, offers] = await Promise.all([getCategories(), getItems(), getOffers()]);
   const collections = categories.filter((c) => c.kind === "collection");
-  const moments = categories.filter((c) => c.kind === "moment");
+  const moments = categories.filter((c) => c.kind === "moment" && items.some((i) => i.moments.includes(c.slug)));
   // Every gallery picture links to its activity or stay (plan 1.1).
   const gallery = items.filter((i) => i.type === "activity" || i.type === "stay").slice(0, 9);
   const services = items.filter((i) => i.type === "service");
@@ -43,7 +43,7 @@ export default async function Home() {
           <p className="t-kicker">Private Mauritius</p>
           <h1 className="t-hero max-w-[14ch]">Dawn to Dusk, Privately Yours.</h1>
           <p className="max-w-[52ch]">
-            Private days on the lagoon, across the island and in the air, arranged by a planner who knows Mauritius.
+            Days on the lagoon and across the island, arranged by a planner who knows Mauritius.
           </p>
           <div className="mt-3 flex flex-wrap justify-center gap-3">
             <Link href="/activities" className="btn btn-primary">
@@ -58,7 +58,7 @@ export default async function Home() {
         <ol className="wrap grid list-none gap-6 py-8 text-center sm:grid-cols-3">
           {[
             ["Choose", "Pick an experience, a stay or a service."],
-            ["Personalise", "Add your date, your guests and the small touches."],
+            ["Personalise", "Choose your date and your number of guests."],
             ["Relax", "Pay securely, or let a planner confirm first."],
           ].map(([title, line]) => (
             <li key={title}>
@@ -83,9 +83,13 @@ export default async function Home() {
                   </span>
                   <span className="t-h3 block">{c.name}</span>
                   <span className="block">{c.description}</span>
-                  <span className="t-label mt-2 inline-block border-b border-gold pb-1 group-hover:text-reef">
-                    Explore {c.name}
-                  </span>
+                  {c.status === "coming_soon" ? (
+                    <span className="badge mt-2">Coming soon</span>
+                  ) : (
+                    <span className="t-label mt-2 inline-block border-b border-gold pb-1 group-hover:text-reef">
+                      Explore {c.name}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -127,23 +131,29 @@ export default async function Home() {
         </section>
       )}
 
-      <section aria-labelledby="moments-h" className="section">
+      <section aria-labelledby={moments.length ? "moments-h" : "also-h"} className={moments.length ? "section" : "pb-12"}>
         <div className="wrap text-center">
-          <p className="t-kicker">Signature Moments</p>
-          <h2 id="moments-h" className="t-h2">
-            For the occasion
+          {moments.length > 0 && (
+            <>
+              <p className="t-kicker">Signature Moments</p>
+              <h2 id="moments-h" className="t-h2">
+                For the occasion
+              </h2>
+              <ul className="mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+                {moments.map((m) => (
+                  <li key={m.slug} className="grid">
+                    <Link href={`/activities?moment=${m.slug}`} className="plate grid content-center gap-2 py-12 hover:bg-glass">
+                      <span className="t-h3">{m.name}</span>
+                      <span>{m.description}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <h2 id="also-h" className={`t-label ${moments.length ? "mt-12" : ""}`}>
+            Also from PrimaLuxGo
           </h2>
-          <ul className="mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-            {moments.map((m) => (
-              <li key={m.slug} className="grid">
-                <Link href={`/activities?moment=${m.slug}`} className="plate grid content-center gap-2 py-12 hover:bg-glass">
-                  <span className="t-h3">{m.name}</span>
-                  <span>{m.description}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <h3 className="t-label mt-12">Also from PrimaLuxGo</h3>
           <ul className="mt-4 flex list-none flex-wrap justify-center gap-3 p-0">
             {[
               { href: "/stays", label: "Stays" },

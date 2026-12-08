@@ -13,7 +13,7 @@ export default async function Bookings({ searchParams }: PageProps<"/admin/booki
   await requireAdmin();
   const raw = (await searchParams).status;
   const status = BOOKING_STATUSES.find((s) => s === raw);
-  let query = db().from("bookings").select("*, item:items (title)").order("created_at", { ascending: false }).limit(200);
+  let query = db().from("bookings").select("*, item:items!bookings_item_id_fkey (title)").order("created_at", { ascending: false }).limit(200);
   if (status) query = query.eq("status", status);
   const list = await rows<Row[]>(query);
 

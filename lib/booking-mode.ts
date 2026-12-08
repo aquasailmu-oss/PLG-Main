@@ -2,7 +2,7 @@ import type { Item } from "./types";
 
 export type BookingMode = "instant" | "request" | "enquiry";
 
-type ModeInput = Pick<Item, "type" | "price" | "request_only" | "enquiry_only" | "is_placeholder">;
+type ModeInput = Pick<Item, "type" | "price" | "price_unit" | "request_only" | "enquiry_only" | "is_placeholder">;
 
 /**
  * How a guest acts and pays (plan 1.2):
@@ -14,7 +14,10 @@ type ModeInput = Pick<Item, "type" | "price" | "request_only" | "enquiry_only" |
 export function bookingMode(item: ModeInput, livePayments = false): BookingMode {
   if (item.type === "stay" || item.enquiry_only) return "enquiry";
   if (livePayments && item.is_placeholder) return "enquiry";
-  if (item.type === "vehicle" || item.request_only || item.price === null) return "request";
+  // Instant only when it is switched on AND the price is complete; TBC means request.
+  if (item.type === "vehicle" || item.request_only !== false || item.price === null || item.price_unit === null) {
+    return "request";
+  }
   return "instant";
 }
 

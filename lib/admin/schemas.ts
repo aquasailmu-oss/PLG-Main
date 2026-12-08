@@ -38,7 +38,13 @@ export const itemSchema = z
     summary: text(300),
     description: text(10000),
     price,
-    price_unit: z.enum(["per_person", "per_group", "per_transfer", "per_day", "per_night", "per_hour"]),
+    price_unit: z
+      .enum(["", "per_person", "per_group", "per_transfer", "per_day", "per_night", "per_hour"])
+      .transform((v) => v || null),
+    subcategory_id: z.union([z.literal(""), z.uuid()]).transform((v) => v || null),
+    status: z.enum(["live", "coming_soon"]),
+    // Booking mode: "" = TBC, "false" = instant book, "true" = request to book.
+    request_only: z.enum(["", "true", "false"]).transform((v) => (v === "" ? null : v === "true")),
     duration: emptyToNull(80),
     max_guests: z
       .string()
@@ -54,7 +60,6 @@ export const itemSchema = z
       .transform((v) => v || null),
     sort_order: sortOrder,
     is_published: checkbox,
-    request_only: checkbox,
     enquiry_only: checkbox,
     is_placeholder: checkbox,
   })
@@ -97,11 +102,23 @@ export const offerSchema = z
     path: ["valid_to"],
   });
 
+export const packageSchema = z
+  .object({ discount_type: z.enum(["", "percent", "fixed"]).transform((v) => v || null), discount_value: price })
+  .refine((v) => (v.discount_type === null) === (v.discount_value === null), {
+    message: "Choose a type and enter a value, or leave both empty (TBC)",
+    path: ["discount_value"],
+  })
+  .refine((v) => v.discount_value === null || v.discount_value > 0, { message: "Enter more than 0", path: ["discount_value"] })
+  .refine((v) => v.discount_type !== "percent" || (v.discount_value ?? 0) < 100, {
+    message: "A percentage must be under 100",
+    path: ["discount_value"],
+  });
+
 export const addOnSchema = z.object({
   name: text(120).min(1, "Give it a name"),
   slug,
   description: text(600),
-  price: price.refine((v) => v !== null, "Enter a price"),
+  price, // empty = TBC
   price_unit: z.enum(["per_booking", "per_person"]),
   sort_order: sortOrder,
   is_published: checkbox,

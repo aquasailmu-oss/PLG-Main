@@ -10,6 +10,8 @@ export type PaymentContext = {
   payment: Payment;
   booking: Booking;
   item: Pick<Item, "title" | "slug" | "type" | "is_placeholder">;
+  /** the second activity of a package */
+  bundled: Pick<Item, "title" | "is_placeholder"> | null;
   payments: Payment[];
 };
 
@@ -22,12 +24,18 @@ export async function findByToken(token: string): Promise<PaymentContext | null>
   if (!payment) return null;
   const { data: booking, error: bookingError } = await db
     .from("bookings")
-    .select("*, item:items (title, slug, type, is_placeholder), payments (*)")
+    .select(
+      "*, item:items!bookings_item_id_fkey (title, slug, type, is_placeholder), bundled:items!bookings_package_item_id_fkey (title, is_placeholder), payments (*)",
+    )
     .eq("id", payment.booking_id)
     .single();
   if (bookingError) throw new Error(bookingError.message);
-  const { item, payments, ...rest } = booking as unknown as Booking & { item: PaymentContext["item"]; payments: Payment[] };
-  return { payment: payment as Payment, booking: rest, item, payments };
+  const { item, bundled, payments, ...rest } = booking as unknown as Booking & {
+    item: PaymentContext["item"];
+    bundled: PaymentContext["bundled"];
+    payments: Payment[];
+  };
+  return { payment: payment as Payment, booking: rest, item, bundled, payments };
 }
 
 /** ok, or why this payment cannot be taken. */
@@ -54,8 +62,8 @@ export async function createOrderForToken(
 ): Promise<{ ok: true; orderId: string } | { ok: false; reason: Blocker }> {
   const context = await findByToken(token);
   if (!context) return { ok: false, reason: "not_found" };
-  const { payment, booking, item } = context;
-  if (livePayments() && item.is_placeholder) return { ok: false, reason: "sample_item" };
+  const { payment, booking, item, bundled } = context;
+  if (livePayments() && (item.is_placeholder || bundled?.is_placeholder)) return { ok: false, reason: "sample_item" };
 
   const before = await rpc<string>("prepare_payment", { p_payment_id: payment.id });
   if (before !== "ok") return { ok: false, reason: before as Blocker };

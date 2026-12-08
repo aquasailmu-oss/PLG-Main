@@ -1,6 +1,7 @@
 export type ItemType = "activity" | "service" | "stay" | "vehicle";
 export type PriceUnit = "per_person" | "per_group" | "per_transfer" | "per_day" | "per_night" | "per_hour";
-export type CategoryKind = "collection" | "moment" | "stays" | "transport" | "services";
+export type CategoryKind = "collection" | "subcategory" | "moment" | "stays" | "transport" | "services";
+export type ListingStatus = "live" | "coming_soon";
 
 export type BookingStatus =
   | "requested"
@@ -31,6 +32,8 @@ export type Category = {
   kind: CategoryKind;
   description: string;
   sort_order: number;
+  parent_id: string | null;
+  status: ListingStatus;
 };
 
 export type ItemImage = { id: string; path: string; alt: string; sort_order: number };
@@ -42,8 +45,9 @@ export type AddOn = {
   slug: string;
   name: string;
   description: string;
-  price: number;
+  price: number | null; // null = TBC: shown, but cannot be selected
   price_unit: "per_booking" | "per_person";
+  subcategory_id: string | null; // listed under this sub-category too
   is_published: boolean;
   is_placeholder: boolean;
   sort_order: number;
@@ -58,7 +62,7 @@ export type Item = {
   description: string;
   price: number | null;
   currency: "EUR";
-  price_unit: PriceUnit;
+  price_unit: PriceUnit | null;
   duration: string | null;
   max_guests: number | null;
   category_id: string;
@@ -68,14 +72,25 @@ export type Item = {
   location_name: string | null;
   area: string | null;
   is_published: boolean;
-  request_only: boolean;
+  /** true = request to book, false = instant book, null = TBC (treated as request) */
+  request_only: boolean | null;
   enquiry_only: boolean;
+  subcategory_id: string | null;
+  status: ListingStatus;
   is_placeholder: boolean;
   sort_order: number;
   updated_at: string;
 };
 
-export type ItemCard = Item & { category: Category; images: ItemImage[]; moments: string[] };
+export type ItemCard = Item & { category: Category; subcategory: Category | null; images: ItemImage[]; moments: string[] };
+
+/** The one place the package discount lives. Both null = TBC. */
+export type PackageRule = {
+  host_subcategory_id: string;
+  addon_subcategory_id: string;
+  discount_type: "percent" | "fixed" | null;
+  discount_value: number | null;
+};
 
 export type ItemDetail = ItemCard & { faqs: Faq[]; add_ons: AddOn[]; blackouts: string[] };
 
@@ -95,12 +110,14 @@ export type Offer = {
 
 export type Contact = { name: string; email: string; phone?: string };
 
-export type BookingAddOn = { slug: string; name: string; amount: number };
+/** amount null = price still to be confirmed; negative = a package saving */
+export type BookingAddOn = { slug: string; name: string; amount: number | null };
 
 export type Booking = {
   id: string;
   reference: string;
   item_id: string;
+  package_item_id: string | null;
   customer_id: string;
   parent_booking_id: string | null;
   date: string;

@@ -15,6 +15,7 @@ import { changeStatus, saveNotes, sendLink } from "../actions";
 
 type Detail = Booking & {
   item: { title: string; type: string };
+  bundled: { title: string } | null;
   payments: Payment[];
   parent: { id: string; reference: string } | null;
 };
@@ -26,7 +27,9 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
   const booking = await rows<Detail | null>(
     db()
       .from("bookings")
-      .select("*, item:items (title, type), payments (*), parent:parent_booking_id (id, reference)")
+      .select(
+        "*, item:items!bookings_item_id_fkey (title, type), bundled:items!bookings_package_item_id_fkey (title), payments (*), parent:parent_booking_id (id, reference)",
+      )
       .eq("id", id)
       .maybeSingle(),
   );
@@ -44,6 +47,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
 
   const info: [string, React.ReactNode][] = [
     ["Item", booking.item.title],
+    ["Package with", booking.bundled?.title ?? "—"],
     [
       "Date",
       booking.end_date && booking.end_date !== booking.date
@@ -62,7 +66,10 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
     ["Hotel", booking.hotel ?? "—"],
     ["Pickup time", booking.pickup_time ?? "—"],
     ["Guest notes", booking.notes ?? "—"],
-    ["Add-ons", booking.add_ons.map((a) => `${a.name} (${formatPrice(a.amount)})`).join(", ") || "—"],
+    [
+      "Add-ons and package lines",
+      booking.add_ons.map((a) => `${a.name} (${a.amount === null ? "TBC" : formatPrice(a.amount)})`).join(", ") || "—",
+    ],
     [booking.status === "requested" ? "Estimate" : "Total", booking.total === null ? "To be set" : formatPrice(booking.total)],
     ["Received", formatPrice(paid)],
     ["Outstanding", outstanding === null ? "—" : formatPrice(outstanding)],

@@ -12,6 +12,7 @@ import { db, rows } from "@/lib/admin/queries";
 import { imageUrl } from "@/lib/data";
 import { formatDate, todayInMauritius } from "@/lib/dates";
 import { itemPath } from "@/lib/paths";
+import { tbcFields } from "@/lib/tbc";
 import type { AddOn, Availability, Category, Faq, Item, ItemImage } from "@/lib/types";
 import {
   deleteAvailability,
@@ -67,6 +68,7 @@ export default async function EditItem({ params }: PageProps<"/admin/items/[id]"
           </Link>
         )}
       </header>
+      {tbcFields(item).length > 0 && <p className="notice">Still TBC: {tbcFields(item).join(", ")}.</p>}
       <section className="plate" aria-label="Details">
         <ItemForm key={item.id} item={item} categories={categories} />
       </section>

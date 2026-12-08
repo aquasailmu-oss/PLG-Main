@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { db, rows } from "@/lib/admin/queries";
 import { formatPrice } from "@/lib/money";
 import { itemPath } from "@/lib/paths";
+import { tbcFields } from "@/lib/tbc";
 import type { Category, Item, ItemType } from "@/lib/types";
 
 type Row = Item & { category: Category };
@@ -29,7 +30,7 @@ export default async function Items() {
       {GROUPS.map(([type, title]) => (
         <section key={type} className="grid gap-2">
           <h2 className="t-label">{title}</h2>
-          <Table head={["Title", "Class", "Price", "State", "Video", "Page"]}>
+          <Table head={["Title", "Class", "Price", "State", "Still TBC", "Video", "Page"]}>
             {items
               .filter((i) => i.type === type)
               .map((i) => (
@@ -40,11 +41,12 @@ export default async function Items() {
                     </Link>
                   </td>
                   <td>{i.category.name}</td>
-                  <td className="nums">{i.price === null ? "On request" : formatPrice(i.price)}</td>
+                  <td className="nums">{i.price === null ? (i.type === "activity" ? "TBC" : "On request") : formatPrice(i.price)}</td>
                   <td>
                     {i.is_published ? "Published" : "Draft"}
                     {i.is_placeholder ? " · placeholder" : ""}
                   </td>
+                  <td>{tbcFields(i).join(", ") || "—"}</td>
                   <td>{i.youtube_url ? "Yes" : "—"}</td>
                   <td>
                     {i.is_published ? (

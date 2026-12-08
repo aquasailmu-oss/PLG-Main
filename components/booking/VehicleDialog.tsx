@@ -5,7 +5,7 @@ import { formatPrice } from "@/lib/money";
 import { UNIT_LABEL } from "@/lib/pricing";
 import type { PriceUnit } from "@/lib/types";
 
-export type VehicleOption = { slug: string; title: string; seats: number | null; price: number | null; price_unit: PriceUnit };
+export type VehicleOption = { slug: string; title: string; seats: number | null; price: number | null; price_unit: PriceUnit | null };
 
 export type VehicleChoice = { vehicle: string; hotel: string; from: string; to: string; time: string; notes: string };
 
@@ -80,7 +80,7 @@ export function VehicleDialog(props: Props) {
                   <br />
                   <span className="t-small">
                     {v.seats ? `${v.seats} seats` : ""}
-                    {v.price !== null ? ` · from ${formatPrice(v.price)} ${UNIT_LABEL[v.price_unit]}` : ""}
+                    {v.price !== null ? ` · from ${formatPrice(v.price)}${v.price_unit ? ` ${UNIT_LABEL[v.price_unit]}` : ""}` : ""}
                     {tooSmall ? " · too small for your party" : ""}
                   </span>
                 </span>

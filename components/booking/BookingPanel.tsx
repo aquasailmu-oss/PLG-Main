@@ -4,17 +4,29 @@ import { useEffect, useRef, useState } from "react";
 import { formatDate, todayInMauritius } from "@/lib/dates";
 import { formatPrice } from "@/lib/money";
 import { depositPlan, quote, UNIT_LABEL } from "@/lib/pricing";
-import type { AddOn, ItemType, PriceUnit } from "@/lib/types";
+import type { AddOn, ItemType, PackageRule, PriceUnit } from "@/lib/types";
 import { VehicleDialog, type VehicleChoice, type VehicleOption } from "./VehicleDialog";
+
+export type PackageOption = {
+  slug: string;
+  title: string;
+  price: number | null;
+  price_unit: PriceUnit | null;
+  max_guests: number | null;
+  instant: boolean;
+};
 
 type Props = {
   item: {
     slug: string;
     type: ItemType;
     price: number | null;
-    price_unit: PriceUnit;
+    price_unit: PriceUnit | null;
     max_guests: number | null;
   };
+  /** activities that can be added to make a package, and the rule that discounts it */
+  packageOptions?: PackageOption[];
+  packageRule?: PackageRule | null;
   mode: "instant" | "request";
   addOns: AddOn[];
   blackouts: string[];
@@ -26,7 +38,7 @@ type Props = {
  * Collects the choices and sends them to the cart. Prices shown here are an
  * estimate for the guest; the server works out the real ones.
  */
-export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays }: Props) {
+export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays, packageOptions = [], packageRule }: Props) {
   const today = todayInMauritius();
   const ranged = item.price_unit === "per_day" || item.type === "vehicle";
   const dateRef = useRef<HTMLInputElement>(null);
@@ -36,21 +48,39 @@ export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays }:
   const [chosen, setChosen] = useState<string[]>([]);
   const [vehicle, setVehicle] = useState<VehicleChoice | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [bundleSlug, setBundleSlug] = useState("");
 
-  // "?book=1#reserve" from a card focuses the date picker.
+  // "?book=1#reserve" from a card focuses the date picker; "?with=" preselects a package.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("book")) dateRef.current?.focus();
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("book")) dateRef.current?.focus();
+    const wanted = params.get("with");
+    // Read once after hydration: the page itself is static and cannot know the address.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wanted && packageOptions.some((o) => o.slug === wanted)) setBundleSlug(wanted);
+  }, [packageOptions]);
 
   const blocked = date && blackouts.includes(date);
+  const bundle = packageOptions.find((o) => o.slug === bundleSlug);
   const estimate = quote({
     item,
     guests: guests || 1,
     date: date || today,
     endDate: ranged && date && endDate >= date ? endDate : undefined,
     addOns: addOns.filter((a) => chosen.includes(a.slug)),
+    bundle: bundle && packageRule ? { item: bundle, rule: packageRule } : null,
   });
-  const plan = mode === "instant" && estimate && date ? depositPlan(estimate.total, date, today) : null;
+  // A package is paid online only if both parts are instant book.
+  const effectiveMode = mode === "instant" && (!bundle || bundle.instant) ? "instant" : "request";
+  const plan = effectiveMode === "instant" && estimate && date ? depositPlan(estimate.total, date, today) : null;
+  const maxGuests = Math.min(item.max_guests ?? 500, bundle?.max_guests ?? 500);
+  const rule = packageRule;
+  const saving =
+    rule?.discount_type && rule.discount_value !== null
+      ? rule.discount_type === "percent"
+        ? `${rule.discount_value}%`
+        : formatPrice(rule.discount_value)
+      : null; // TBC: no saving is claimed
   const vehicleTitle = vehicles.find((v) => v.slug === vehicle?.vehicle)?.title;
 
   return (
@@ -98,18 +128,47 @@ export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays }:
         </p>
       )}
       <label className="field">
-        <span>Guests{item.max_guests ? ` (up to ${item.max_guests})` : ""}</span>
+        <span>Guests{maxGuests < 500 ? ` (up to ${maxGuests})` : ""}</span>
         <input
           className="input"
           type="number"
           name="guests"
           min={1}
-          max={item.max_guests ?? 500}
+          max={maxGuests}
           required
           value={guests || ""}
           onChange={(e) => setGuests(Number(e.target.value))}
         />
       </label>
+
+      {packageOptions.length > 0 && (
+        <fieldset className="grid gap-2">
+          <legend className="field-label">Add a thrill on the water</legend>
+          {saving && <p className="t-small">Book them together and save {saving} on the two.</p>}
+          <label className="check">
+            <input type="radio" name="package" value="" checked={!bundle} onChange={() => setBundleSlug("")} />
+            <span>No, the cruise only</span>
+          </label>
+          {packageOptions.map((o) => (
+            <label key={o.slug} className="check">
+              <input
+                type="radio"
+                name="package"
+                value={o.slug}
+                checked={bundleSlug === o.slug}
+                onChange={() => setBundleSlug(o.slug)}
+              />
+              <span>
+                {o.title}{" "}
+                <span className="t-small nums">
+                  {o.price === null ? "price TBC" : `+ ${formatPrice(o.price)}`}
+                  {o.price !== null && o.price_unit ? ` ${UNIT_LABEL[o.price_unit]}` : ""}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {addOns.length > 0 && (
         <fieldset className="grid gap-2">
@@ -128,7 +187,7 @@ export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays }:
               <span>
                 {a.name}{" "}
                 <span className="t-small nums">
-                  + {formatPrice(a.price)}
+                  + {formatPrice(a.price!)}
                   {a.price_unit === "per_person" ? " per person" : ""}
                 </span>
               </span>
@@ -190,8 +249,16 @@ export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays }:
       <div className="border-t border-rule pt-3" aria-live="polite">
         {estimate ? (
           <>
+            {estimate.saving > 0 && (
+              <p className="nums flex justify-between text-ok">
+                <span>Package saving</span>
+                <strong>−{formatPrice(estimate.saving)}</strong>
+              </p>
+            )}
             <p className="nums flex justify-between text-xl">
-              <span>{mode === "instant" ? "Total" : "Estimate"}</span>
+              <span>
+                {effectiveMode === "instant" ? (bundle ? "Package total" : "Total") : bundle ? "Package estimate" : "Estimate"}
+              </span>
               <strong>{formatPrice(estimate.total)}</strong>
             </p>
             {plan?.purpose === "deposit" && (
@@ -202,13 +269,13 @@ export function BookingPanel({ item, mode, addOns, blackouts, vehicles, stays }:
             {plan?.purpose === "full" && <p className="t-small">Dates within 7 days are paid in full.</p>}
           </>
         ) : (
-          <p className="nums">Price on request{item.price !== null ? ` (${UNIT_LABEL[item.price_unit]})` : ""}</p>
+          <p>{bundle ? "Package price TBC" : item.type === "activity" ? "Price TBC" : "Price on request"}</p>
         )}
         {vehicle && <p className="t-small">The vehicle is priced and paid separately after a planner confirms.</p>}
-        {mode === "request" && <p className="t-small">Nothing is charged until a planner confirms.</p>}
+        {effectiveMode === "request" && <p className="t-small">Nothing is charged until a planner confirms.</p>}
       </div>
       <button type="submit" className="btn btn-primary" disabled={Boolean(blocked)}>
-        {mode === "instant" ? "Reserve now" : "Request to book"}
+        {effectiveMode === "instant" ? "Reserve now" : "Request to book"}
       </button>
     </form>
   );

@@ -3,10 +3,11 @@ import { cache } from "react";
 import { todayInMauritius } from "./dates";
 import { supabaseUrl } from "./env";
 import { publicDb } from "./supabase/public";
-import type { Category, ItemCard, ItemDetail, ItemType, Offer } from "./types";
+import type { AddOn, Category, ItemCard, ItemDetail, ItemType, Offer, PackageRule } from "./types";
 
 const CARD_SELECT = `*,
   category:categories!items_category_id_fkey (*),
+  subcategory:categories!items_subcategory_id_fkey (*),
   images:item_images (id, path, alt, sort_order),
   moments:item_moments (category:categories (slug))`;
 
@@ -73,6 +74,30 @@ export const getItem = cache(async (type: ItemType, slug: string): Promise<ItemD
       .map((a) => a.date)
       .sort(),
   };
+});
+
+export const getPackageRule = cache(async (): Promise<PackageRule | null> => {
+  const { data, error } = await publicDb().from("package_rules").select("*").maybeSingle();
+  if (error) throw new Error(`Could not load the package rule: ${error.message}`);
+  return data as PackageRule | null;
+});
+
+/** Add-ons listed under a sub-category, with the activity each belongs to. */
+export type SubcategoryLink = { addOn: AddOn; item: ItemCard };
+
+export const getSubcategoryLinks = cache(async (): Promise<SubcategoryLink[]> => {
+  const [{ data, error }, items] = await Promise.all([
+    publicDb().from("add_ons").select("*, links:item_add_ons (item_id)").eq("is_published", true).not("subcategory_id", "is", null),
+    getItems("activity"),
+  ]);
+  if (error) throw new Error(`Could not load add-ons: ${error.message}`);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return (data as (AddOn & { links: { item_id: string }[] })[]).flatMap((addOn) =>
+    addOn.links.flatMap((l) => {
+      const item = byId.get(l.item_id);
+      return item ? [{ addOn, item }] : [];
+    }),
+  );
 });
 
 export type OfferWithItem = Offer & { item: ItemCard };

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getItems } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { itemPath } from "@/lib/paths";
+import { tbcFields } from "@/lib/tbc";
 
 export const revalidate = 3600;
 
@@ -11,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const items = await getItems();
   return [
     ...pages.map((p) => ({ url: `${base}${p}` })),
-    // Sample content is noindex, so it is not advertised either.
-    ...items.filter((i) => !i.is_placeholder).map((i) => ({ url: `${base}${itemPath(i)}`, lastModified: i.updated_at })),
+    // Sample and unfinished (TBC) pages are noindex, so they are not advertised either.
+    ...items.filter((i) => !i.is_placeholder && tbcFields(i).length === 0).map((i) => ({ url: `${base}${itemPath(i)}`, lastModified: i.updated_at })),
   ];
 }

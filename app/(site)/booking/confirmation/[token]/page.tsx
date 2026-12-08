@@ -16,7 +16,7 @@ export default async function Confirmation({ params }: PageProps<"/booking/confi
   const { token } = await params;
   const context = await findByToken(token);
   if (!context) notFound();
-  const { payment, booking, item, payments } = context;
+  const { payment, booking, item, bundled, payments } = context;
   if (!["paid", "refunded", "partially_refunded"].includes(payment.status)) redirect(`/pay/${token}`);
 
   const { paid, outstanding } = balanceOf(booking, payments);
@@ -56,6 +56,7 @@ export default async function Confirmation({ params }: PageProps<"/booking/confi
         <dl className="plate">
           {row("Reference", booking.reference)}
           {row("Experience", item.title)}
+          {bundled && row("Package with", bundled.title)}
           {row("Date", formatDate(booking.date))}
           {booking.total !== null && row("Total", formatPrice(booking.total))}
           {row("Paid", formatPrice(paid))}

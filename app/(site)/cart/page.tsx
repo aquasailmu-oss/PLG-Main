@@ -47,7 +47,7 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
   const priced = await priceSelection(selection.data);
   if (!priced.ok) return <Problem message={priced.message} />;
 
-  const { item, mode, quote, plan, vehicle } = priced.value;
+  const { item, mode, quote, plan, vehicle, bundled } = priced.value;
   const s = selection.data;
   const back = `${itemPath(item)}#reserve`;
   const instant = mode === "instant";
@@ -68,6 +68,7 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
             {item.title}
           </h2>
           {item.is_placeholder && <p className="badge mt-2">Sample content</p>}
+          {bundled && <p className="t-label mt-2">Package with {bundled.title}</p>}
           <dl className="mt-3">
             {row(
               "Date",
@@ -75,8 +76,12 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
             )}
             {row("Guests", s.guests)}
             {quote && row(item.title, formatPrice(quote.base), "base")}
-            {quote?.addOns.map((a) => row(a.name, formatPrice(a.amount), a.slug))}
-            {row(instant ? "Total" : "Estimate", quote ? <strong>{formatPrice(quote.total)}</strong> : "On request", "total")}
+            {quote?.addOns.map((a) => row(a.name, a.amount === null ? "TBC" : formatPrice(a.amount), a.slug))}
+            {row(
+              instant ? "Total" : "Estimate",
+              quote ? <strong>{formatPrice(quote.total)}</strong> : item.type === "activity" ? "Price TBC" : "On request",
+              "total",
+            )}
             {plan && row(plan.purpose === "deposit" ? "Deposit due now (30%)" : "Due now", <strong>{formatPrice(plan.dueNow)}</strong>, "due")}
             {plan?.balanceDueDate && row(`Balance due by ${formatDate(plan.balanceDueDate)}`, formatPrice(plan.balance), "balance")}
           </dl>

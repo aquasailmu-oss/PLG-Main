@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHero } from "@/components/layout/PageHero";
 import { PlannerButton } from "@/components/PlannerButton";
+import { addOnNames } from "@/lib/booking/lines";
 import { balanceOf } from "@/lib/booking/payment-link";
 import { formatDate, formatDateTime, todayInMauritius } from "@/lib/dates";
 import { formatPrice } from "@/lib/money";
@@ -14,7 +15,7 @@ import { PaymentPanel, PaymentStatus } from "./PaymentPanel";
 /** restart: nothing has been paid, so the guest may begin a fresh booking. */
 type Closed = { title: string; text: string; restart?: boolean } | null;
 
-function closedReason({ payment, booking, item }: PaymentContext): Closed {
+function closedReason({ payment, booking, item, bundled }: PaymentContext): Closed {
   if (payment.status === "void") return { title: "Link replaced", text: "This link has been replaced. Please use the latest email from us." };
   if (booking.status === "cancelled") return { title: "Booking closed", text: "This booking has been cancelled. You have not been charged by this link." };
   if (["created", "failed"].includes(payment.status)) {
@@ -31,7 +32,7 @@ function closedReason({ payment, booking, item }: PaymentContext): Closed {
             text: "This payment link has expired and nothing was charged by it. Your booking stays as it is; please ask a planner for a new link.",
           };
     }
-    if (livePayments() && item.is_placeholder) {
+    if (livePayments() && (item.is_placeholder || bundled?.is_placeholder)) {
       return { title: "Not yet open", text: "Online payment is not open for this item yet. Please speak to a planner." };
     }
   }
@@ -42,7 +43,8 @@ function closedReason({ payment, booking, item }: PaymentContext): Closed {
 export async function PaymentPage({ token }: { token: string }) {
   const context = await findByToken(token);
   if (!context) notFound();
-  const { payment, booking, item, payments } = context;
+  const { payment, booking, item, bundled, payments } = context;
+  const extras = addOnNames(booking, bundled?.title);
   if (["paid", "refunded", "partially_refunded"].includes(payment.status)) redirect(`/booking/confirmation/${token}`);
 
   const closed = closedReason(context);
@@ -70,7 +72,8 @@ export async function PaymentPage({ token }: { token: string }) {
             {row("Name", booking.contact.name)}
             {row("Date", formatDate(booking.date))}
             {row("Guests", booking.guests)}
-            {booking.add_ons.length > 0 && row("Add-ons", booking.add_ons.map((a) => a.name).join(", "))}
+            {bundled && row("Package with", bundled.title)}
+            {extras.length > 0 && row("Add-ons", extras.join(", "))}
             {booking.total !== null && row("Total", formatPrice(booking.total))}
             {paid > 0 && row("Already paid", formatPrice(paid))}
             {row(

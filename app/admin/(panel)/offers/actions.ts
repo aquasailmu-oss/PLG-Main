@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
-import { addOnSchema, firstError, offerSchema } from "@/lib/admin/schemas";
+import { addOnSchema, firstError, offerSchema, packageSchema } from "@/lib/admin/schemas";
 import type { AdminState } from "@/lib/admin/state";
 import { adminDb } from "@/lib/supabase/admin";
 import { CONTENT_TAG } from "@/lib/supabase/public";
@@ -30,6 +30,20 @@ export async function saveRow(table: Table, rowId: string | null, _: AdminState,
   if (error) return { message: error.message.includes("add_ons_slug_key") ? "That slug is already used." : error.message };
   refresh();
   return { ok: true, message: "Saved." };
+}
+
+/** The package discount, held in one row. Leaving it empty means TBC: no saving is shown. */
+export async function savePackageRule(_: AdminState, form: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const parsed = packageSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { message: firstError(parsed.error) };
+  const { error } = await adminDb().from("package_rules").update(parsed.data).eq("id", true);
+  if (error) return { message: error.message };
+  refresh();
+  return {
+    ok: true,
+    message: parsed.data.discount_type ? "Saved. The saving now shows on the site." : "Saved as TBC. No saving is shown.",
+  };
 }
 
 export async function deleteRow(table: Table, rowId: string): Promise<AdminState> {
