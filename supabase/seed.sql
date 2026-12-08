@@ -1,68 +1,91 @@
--- Launch content from the build plan (sections 12.7 and 17).
+-- Launch content. Safe to run more than once: it never overwrites what is there.
 --
--- EVERY item here is a PLACEHOLDER (is_placeholder = true): the Aquasail price
--- list was not available, so prices, durations, capacities, inclusions and FAQs
--- are samples, not offers. The site labels them, keeps them out of search
--- engines, and refuses online payment for them when PayPal is in live mode.
--- Replace the content in /admin, then untick "Placeholder".
+-- ACTIVITIES are the owner's catalogue. Only the names, coasts and grouping were
+-- supplied. Price, price unit, duration, maximum guests, inclusions, exclusions
+-- and booking mode are TBC (NULL or an empty list): do not fill them with guesses.
+-- While the booking mode is TBC an activity is "Request to book".
 --
--- Safe to run more than once.
+-- SERVICES, STAYS and VEHICLES below the activities are still PLACEHOLDERS
+-- (is_placeholder = true): labelled on the site, hidden from search engines, and
+-- never sold with live PayPal keys.
+
+-- Activities -------------------------------------------------------------------
+
+with seed (slug, title, summary, description, subcategory, collection, area, location_name, sort_order) as (
+  values
+  ('private-catamaran-5-island-tour', 'Private Catamaran 5 Island Tour',
+   'Five islands on the east coast, by private catamaran.',
+   'Your own five-island tour on the east coast, aboard a catamaran.',
+   'cruises-charters', 'ocean', 'east', null, 10),
+  ('private-cataspeed-5-island-tour', 'Private Cataspeed 5 Island Tour',
+   'Five islands on the east coast, by private cataspeed.',
+   'Your own five-island tour on the east coast, aboard a cataspeed.',
+   'cruises-charters', 'ocean', 'east', null, 11),
+  ('private-speedboat-5-island-tour', 'Private Speedboat 5 Island Tour',
+   'Five islands on the east coast, by private speedboat.',
+   'Your own five-island tour on the east coast, aboard a speedboat.',
+   'cruises-charters', 'ocean', 'east', null, 12),
+  ('tube-riding', 'Tube Riding',
+   'On the water, off the east coast.',
+   'Take to the water on a tube, on the east coast of Mauritius.',
+   'thrills-on-the-water', 'ocean', 'east', null, 13),
+  ('parasailing', 'Parasailing',
+   'The east coast, seen from above the water.',
+   'Rise above the water on a parasail, on the east coast of Mauritius.',
+   'thrills-on-the-water', 'ocean', 'east', null, 14),
+  ('undersea-walk', 'Undersea Walk',
+   'A walk beneath the surface.',
+   'Step below the surface for a walk under the sea, on the east coast of Mauritius.',
+   'thrills-on-the-water', 'ocean', 'east', null, 15),
+  ('dolphin-watching', 'Dolphin Watching',
+   'Watch for dolphins off the west coast.',
+   'Head out on the west coast of Mauritius to watch for dolphins.',
+   'beneath-the-surface', 'ocean', 'west', null, 16),
+  ('guided-city-tour-port-louis', 'Guided City Tour, Port Louis',
+   'The capital, with a guide.',
+   'See Port Louis with a guide. A Mauritian Street Food Experience is available within this tour.',
+   'private-journeys', 'island', 'north-west', 'Port Louis', 17),
+  ('horse-racing-champ-de-mars', 'Horse Racing Experience at Champ de Mars',
+   'Horse racing at the Champ de Mars.',
+   'A horse racing experience at the Champ de Mars.',
+   'private-journeys', 'island', null, 'Champ de Mars', 18),
+  ('le-pouce-mountain-hiking', 'Le Pouce Mountain Hiking',
+   'A hike on Le Pouce.',
+   'Take to the trail for a hike on Le Pouce mountain.',
+   'nature-adventure', 'island', null, 'Le Pouce', 19),
+  ('pieter-both-hiking', 'Pieter Both Hiking',
+   'A hike on Pieter Both.',
+   'Take to the trail for a hike on Pieter Both.',
+   'nature-adventure', 'island', null, 'Pieter Both', 20)
+)
+insert into public.items (type, slug, title, summary, description, category_id, subcategory_id, area,
+  location_name, sort_order, is_published, status)
+select 'activity', s.slug, s.title, s.summary, s.description, c.id, sub.id, s.area, s.location_name,
+  s.sort_order, true, 'live'
+from seed s
+join public.categories c on c.slug = s.collection
+join public.categories sub on sub.slug = s.subcategory
+on conflict (slug) do nothing;
+
+-- Part of the Guided City Tour, not an activity of its own. Price TBC, and whether
+-- it is included in the tour or charged extra is TBC too.
+insert into public.add_ons (slug, name, description, price, price_unit, is_published, subcategory_id, sort_order)
+select 'mauritian-street-food', 'Mauritian Street Food Experience',
+  'Taste Mauritian street food as part of the Guided City Tour in Port Louis.',
+  null, 'per_person', true, c.id, 1
+from public.categories c where c.slug = 'taste-of-mauritius'
+on conflict (slug) do nothing;
+
+insert into public.item_add_ons (item_id, add_on_id)
+select i.id, a.id from public.items i, public.add_ons a
+where i.slug = 'guided-city-tour-port-louis' and a.slug = 'mauritian-street-food'
+on conflict do nothing;
+
+-- Services, stays and vehicles (placeholders) --------------------------------------
 
 with seed (type, slug, title, summary, description, price, price_unit, duration, max_guests,
            category, area, location_name, request_only, enquiry_only, inclusions, exclusions, sort_order) as (
   values
-  -- Ocean
-  ('activity', 'private-catamaran-day', 'Private Catamaran Day',
-   'The lagoon, privately yours.',
-   'Step aboard before the harbour wakes. Your skipper takes the catamaran out past the reef while the lagoon turns from slate to glass, with time to swim and lunch on board.',
-   1140, 'per_group', '7 hours', 6, 'ocean', 'east', 'East coast lagoon (departure point to be confirmed)', true, false,
-   array['Private boat and crew (to be confirmed)', 'Lunch on board (to be confirmed)', 'Snorkelling equipment (to be confirmed)'],
-   array['Hotel transfers unless added', 'Gratuities'], 10),
-  ('activity', 'private-sunset-cruise', 'Private Sunset Cruise',
-   'Champagne as the sun goes down.',
-   'A private evening sail along the coast, timed so that you are on the water as the light turns gold.',
-   650, 'per_group', '2.5 hours', 6, 'ocean', 'west', 'West coast (departure point to be confirmed)', true, false,
-   array['Private boat and crew (to be confirmed)', 'Drinks on board (to be confirmed)'],
-   array['Hotel transfers unless added'], 11),
-  ('activity', 'private-parasailing', 'Private Parasailing',
-   'Rise above the reef.',
-   'Take off from the boat and see the colours of the lagoon from the air. Flights depend on wind and sea conditions.',
-   75, 'per_person', '1 hour', 4, 'ocean', 'north', 'North coast (departure point to be confirmed)', true, false,
-   array['Boat and equipment (to be confirmed)'], array['Hotel transfers unless added'], 12),
-  ('activity', 'blue-bay-snorkelling', 'Blue Bay Snorkelling',
-   'Coral gardens in the marine park.',
-   'Your boatman takes you over the coral of Blue Bay Marine Park, with time to float, look and rest.',
-   55, 'per_person', '2 hours', 8, 'ocean', 'south-east', 'Blue Bay', false, false,
-   array['Boat trip (to be confirmed)', 'Mask, snorkel and fins (to be confirmed)'],
-   array['Hotel transfers unless added', 'Towels'], 13),
-  -- Island
-  ('activity', 'le-morne-sunrise-hike', 'Le Morne Sunrise Hike',
-   'Dawn from the mountain.',
-   'Meet your guide in the dark and climb as the sky lightens over the south-west lagoon.',
-   90, 'per_person', '4 hours', 8, 'island', 'le-morne', 'Le Morne', false, false,
-   array['Private guide (to be confirmed)', 'Water (to be confirmed)'],
-   array['Hiking shoes', 'Hotel transfers unless added'], 20),
-  ('activity', 'chauffeur-guide-south', 'Chauffeur-Guide Day in the South',
-   'Chamarel, coloured earth and Grand Bassin.',
-   'A full day in your own car with a chauffeur-guide through the south and south-west, at your pace.',
-   180, 'per_group', '8 hours', 4, 'island', 'south-west', 'Chamarel', false, false,
-   array['Car and chauffeur-guide (to be confirmed)'], array['Entrance tickets', 'Lunch'], 21),
-  ('activity', 'rum-distillery-tasting', 'Private Rum Tasting',
-   'From sugar cane to the glass.',
-   'Visit a distillery, follow the cane from press to barrel and finish with a guided tasting.',
-   60, 'per_person', '3 hours', 8, 'island', 'south-west', 'South-west (distillery to be confirmed)', false, false,
-   array['Visit and tasting (to be confirmed)'], array['Hotel transfers unless added'], 22),
-  ('activity', 'couples-spa-ritual', 'Couple''s Spa Ritual',
-   'An unhurried afternoon for two.',
-   'Side-by-side treatments followed by time to rest. The spa partner and the programme are to be confirmed.',
-   220, 'per_group', '2 hours', 2, 'island', 'west', 'Partner spa to be confirmed', false, false,
-   array['Treatments for two (to be confirmed)'], array['Hotel transfers unless added'], 23),
-  -- Sky
-  ('activity', 'helicopter-scenic-flight', 'Helicopter Scenic Flight',
-   'The island from above.',
-   'A scenic flight over the south-west coast. Flights depend on weather and are confirmed by a planner.',
-   760, 'per_group', '45 minutes', 3, 'sky', 'south-west', 'Departure point to be confirmed', true, false,
-   array['Flight with licensed operator (partner to be confirmed)'], array['Hotel transfers unless added'], 30),
   -- Services
   ('service', 'private-guides', 'Private Guides',
    'Someone who knows the island, only for you.',
@@ -116,20 +139,8 @@ select s.type, s.slug, s.title, s.summary, s.description, s.price::numeric, s.pr
 from seed s join public.categories c on c.slug = s.category
 on conflict (slug) do nothing;
 
--- Signature Moments
-insert into public.item_moments (item_id, category_id)
-select i.id, c.id
-from (values
-  ('private-sunset-cruise', 'romance'), ('couples-spa-ritual', 'romance'), ('helicopter-scenic-flight', 'romance'),
-  ('blue-bay-snorkelling', 'family'), ('chauffeur-guide-south', 'family'),
-  ('private-catamaran-day', 'celebrations'), ('private-sunset-cruise', 'celebrations'),
-  ('le-morne-sunrise-hike', 'adventure'), ('private-parasailing', 'adventure')
-) as m (item_slug, moment_slug)
-join public.items i on i.slug = m.item_slug
-join public.categories c on c.slug = m.moment_slug
-on conflict do nothing;
 
--- FAQs: placeholders only, so nothing reads like a promise.
+-- FAQs for the placeholder items only, worded so nothing reads like a promise.
 insert into public.faqs (item_id, question, answer, sort_order)
 select i.id, q.question, q.answer, q.sort_order
 from public.items i
@@ -139,29 +150,3 @@ cross join (values
   ('Can I cancel?', 'Placeholder: see the cancellation page. The final terms are awaiting review.', 3)
 ) as q (question, answer, sort_order)
 where i.is_placeholder and not exists (select 1 from public.faqs f where f.item_id = i.id);
-
-insert into public.add_ons (slug, name, description, price, price_unit, is_published, is_placeholder, sort_order) values
-  ('photographer', 'Photographer', 'A private photographer for your experience.', 150, 'per_booking', true, true, 1),
-  ('champagne-cake', 'Champagne and cake', 'For the moment you want to mark.', 80, 'per_booking', true, true, 2),
-  ('flowers', 'Flowers', 'Fresh flowers arranged for you.', 45, 'per_booking', true, true, 3),
-  ('drone-video', 'Drone video', 'A short film from above, where flying is permitted.', 180, 'per_booking', true, true, 4)
-on conflict (slug) do nothing;
-
-insert into public.item_add_ons (item_id, add_on_id)
-select i.id, a.id
-from public.items i
-join public.add_ons a on
-  (i.slug in ('private-catamaran-day', 'private-sunset-cruise') and a.slug in ('photographer', 'champagne-cake', 'flowers', 'drone-video'))
-  or (i.slug = 'le-morne-sunrise-hike' and a.slug in ('photographer', 'drone-video'))
-  or (i.slug in ('couples-spa-ritual', 'helicopter-scenic-flight') and a.slug in ('champagne-cake', 'flowers'))
-on conflict do nothing;
-
-insert into public.offers (item_id, headline, description, badge, price_from, is_published, is_placeholder, sort_order)
-select i.id, o.headline, o.description, o.badge, i.price, true, true, o.sort_order
-from (values
-  ('private-catamaran-day', 'Your own lagoon', 'A sample invitation for the private catamaran day.', 'Sample', 1),
-  ('private-sunset-cruise', 'An evening for two', 'A sample invitation for the private sunset cruise.', 'Sample', 2),
-  ('helicopter-scenic-flight', 'Over the reef', 'A sample invitation for the scenic flight.', 'Sample', 3)
-) as o (item_slug, headline, description, badge, sort_order)
-join public.items i on i.slug = o.item_slug
-where not exists (select 1 from public.offers x where x.item_id = i.id);
