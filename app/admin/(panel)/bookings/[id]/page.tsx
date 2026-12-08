@@ -6,6 +6,7 @@ import { Status, Table } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db, rows } from "@/lib/admin/queries";
 import { BOOKING_STATUSES } from "@/lib/admin/statuses";
+import { journeyRows, lineAmount } from "@/lib/booking/lines";
 import { balanceOf } from "@/lib/booking/payment-link";
 import { formatDate, formatDateTime, todayInMauritius } from "@/lib/dates";
 import { formatPrice } from "@/lib/money";
@@ -51,6 +52,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
   const info: [string, React.ReactNode][] = [
     ["Item", booking.item.title],
     ["Package with", booking.bundled?.title ?? "—"],
+    ...journeyRows(booking),
     [
       "Date",
       booking.end_date && booking.end_date !== booking.date
@@ -72,10 +74,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
     ["Hotel", booking.hotel ?? "—"],
     ["Pickup time", booking.pickup_time ?? "—"],
     ["Guest notes", booking.notes ?? "—"],
-    [
-      "Add-ons and package lines",
-      booking.add_ons.map((a) => `${a.name} (${a.amount === null ? "TBC" : formatPrice(a.amount)})`).join(", ") || "—",
-    ],
+    ...booking.lines.map((line): [string, React.ReactNode] => [line.label, lineAmount(line)]),
     [booking.status === "requested" ? "Estimate" : "Total", booking.total === null ? "To be set" : formatPrice(booking.total)],
     ["Received", formatPrice(paid)],
     ["Outstanding", outstanding === null ? "—" : formatPrice(outstanding)],
@@ -107,9 +106,9 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
       ))}
 
       <dl className="plate grid gap-x-8 sm:grid-cols-2">
-        {info.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 border-b border-rule py-1">
-            <dt className="text-muted">{label}</dt>
+        {info.map(([label, value], i) => (
+          <div key={`${label}-${i}`} className="flex justify-between gap-3 border-b border-rule py-1">
+            <dt className="min-w-0 text-muted">{label}</dt>
             <dd className="nums min-w-0 whitespace-pre-line text-right [overflow-wrap:anywhere]">{value}</dd>
           </div>
         ))}
@@ -151,12 +150,26 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                 : "Send a new payment link"}
           </h2>
           <ActionForm action={sendLink.bind(null, booking.id)}>
-            {paid === 0 && (
-              <label className="field">
-                <span>Confirmed total (EUR)</span>
-                <input className="input" type="number" name="total" min="0.01" step="0.01" required defaultValue={booking.total ?? ""} />
-              </label>
-            )}
+            {paid === 0 &&
+              (booking.lines.length > 0 ? (
+                <fieldset className="grid gap-3">
+                  <legend className="field-label">Confirm each line (EUR). The total is their sum.</legend>
+                  {booking.lines.map((line, i) => (
+                    <label key={i} className="field">
+                      <span>
+                        {line.label}
+                        {line.note ? ` (${line.note})` : ""}
+                      </span>
+                      <input className="input" type="number" name={`line_${i}`} step="0.01" required defaultValue={line.amount ?? ""} />
+                    </label>
+                  ))}
+                </fieldset>
+              ) : (
+                <label className="field">
+                  <span>Confirmed total (EUR)</span>
+                  <input className="input" type="number" name="total" min="0.01" step="0.01" required defaultValue={booking.total ?? ""} />
+                </label>
+              ))}
             <label className="field">
               <span>Charge now</span>
               <select

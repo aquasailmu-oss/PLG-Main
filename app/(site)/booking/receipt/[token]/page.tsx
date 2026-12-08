@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
+import { JourneyRows, OrderLines } from "@/components/OrderLines";
 import { PrintButton } from "@/components/PrintButton";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { currencyName, formatPrice } from "@/lib/money";
@@ -15,7 +16,7 @@ export default async function Receipt({ params }: PageProps<"/booking/receipt/[t
   const { token } = await params;
   const context = await findByToken(token);
   if (!context?.payment.receipt_number) notFound();
-  const { payment, booking, item, bundled } = context;
+  const { payment, booking, item } = context;
 
   const row = (label: string, value: string) => (
     <div className="flex justify-between gap-4 border-b border-rule py-2">
@@ -38,11 +39,11 @@ export default async function Receipt({ params }: PageProps<"/booking/receipt/[t
           {row("Received from", booking.contact.name)}
           {row("Booking reference", booking.reference)}
           {row("Experience", item.title)}
-          {bundled && row("Package with", bundled.title)}
           {row("Date of experience", formatDate(booking.date))}
           {row("Guests", String(booking.guests))}
           {row("Payment for", { deposit: "Deposit", balance: "Balance", full: "Full payment" }[payment.purpose])}
-          {row("Booking total", formatPrice(booking.total ?? 0))}
+          <JourneyRows booking={booking} />
+          <OrderLines lines={booking.lines} total={booking.total} totalLabel="Booking total" />
           {row("Currency", currencyName(payment.currency))}
           {row("Amount received", formatPrice(payment.amount))}
           {payment.refunded_amount > 0 && row("Since refunded", formatPrice(payment.refunded_amount))}

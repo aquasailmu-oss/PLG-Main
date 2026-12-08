@@ -2,6 +2,8 @@ import { z } from "zod";
 import { isIsoDate, todayInMauritius } from "./dates";
 import { GENDERS } from "./guest";
 import { internationalNumber } from "./phone";
+import { AIRPORT_SLUG } from "./transport/config";
+import { parseTransport, readTransportFields, type TransportFields } from "./transport/selection";
 
 const text = (max: number) => z.string().trim().max(max);
 const optional = (max: number) => text(max).optional().transform((v) => v || undefined);
@@ -13,12 +15,6 @@ const optionalDate = z
   .optional()
   .transform((v) => v || undefined)
   .refine((v) => v === undefined || isIsoDate(v), "Choose a date");
-const time = z
-  .string()
-  .optional()
-  .transform((v) => v || undefined)
-  .refine((v) => v === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), "Use HH:MM");
-
 export const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 export const contactSchema = z.object({
@@ -27,32 +23,40 @@ export const contactSchema = z.object({
   phone: optional(40),
 });
 
-/** What a guest chooses on a details page. Note: no price anywhere. */
+/** What a guest chooses on a details page or in the cart. Note: no price anywhere. */
 export const selectionSchema = z
   .object({
     item: slug,
-    date: futureDate,
+    date: futureDate.optional(),
     endDate: optionalDate,
-    guests: z.coerce.number().int().min(1, "At least one guest").max(500),
+    guests: z.coerce.number().int().min(1, "At least one guest").max(500).optional(),
     addons: z.array(slug).max(20).default([]),
     package: z.string().optional().transform((v) => v || undefined).pipe(slug.optional()),
-    vehicle: z.string().optional().transform((v) => v || undefined).pipe(slug.optional()),
-    vehicleHotel: optional(200),
-    vehicleFrom: optionalDate,
-    vehicleTo: optionalDate,
-    vehicleTime: time,
-    vehicleNotes: optional(500),
+    fields: z.record(z.string(), z.string().max(300)).default({}),
   })
-  .superRefine((v, ctx) => {
+  .transform((v, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    if (v.endDate && v.endDate < v.date) issue("endDate", "The end date cannot be before the start date");
-    if (v.vehicle) {
-      const from = v.vehicleFrom ?? v.date;
-      const to = v.vehicleTo ?? from;
-      if (!v.vehicleHotel || v.vehicleHotel.length < 2) issue("vehicleHotel", "Tell us where you are staying");
-      if (from < todayInMauritius()) issue("vehicleFrom", "The vehicle date cannot be in the past");
-      if (to < from) issue("vehicleTo", "The vehicle end date cannot be before the start date");
-    }
+    if (v.endDate && v.date && v.endDate < v.date) issue("endDate", "The end date cannot be before the start date");
+    const { transport, airport } = parseTransport(v.fields as TransportFields, v.guests, issue);
+
+    // A transfer booked on its own takes its date and party from the transfer.
+    const own = v.item === AIRPORT_SLUG;
+    if (own && !airport) issue("airport", "Choose arrival, departure or return");
+    const date = own ? (airport?.arrival ?? airport?.departure)?.at.slice(0, 10) : v.date;
+    const guests = own ? airport?.guests : v.guests;
+    if (!own && !date) issue("date", "Choose a date");
+    if (!own && !guests) issue("guests", "At least one guest");
+
+    return {
+      item: v.item,
+      date: date ?? "",
+      endDate: v.endDate,
+      guests: guests ?? 0,
+      addons: v.addons,
+      package: v.package,
+      transport: own ? undefined : transport,
+      airport,
+    };
   });
 
 export type Selection = z.infer<typeof selectionSchema>;
@@ -99,7 +103,7 @@ export const enquirySchema = contactSchema
 
 /** Reads a selection from a query string or form. */
 export function readSelection(params: URLSearchParams) {
-  const get = (k: string) => params.get(k) ?? undefined;
+  const get = (k: string) => params.get(k) || undefined;
   return selectionSchema.safeParse({
     item: get("item"),
     date: get("date"),
@@ -107,11 +111,6 @@ export function readSelection(params: URLSearchParams) {
     guests: get("guests"),
     addons: [...new Set(params.getAll("addons"))],
     package: get("package"),
-    vehicle: get("vehicle"),
-    vehicleHotel: get("vehicleHotel"),
-    vehicleFrom: get("vehicleFrom"),
-    vehicleTo: get("vehicleTo"),
-    vehicleTime: get("vehicleTime"),
-    vehicleNotes: get("vehicleNotes"),
+    fields: readTransportFields(params),
   });
 }

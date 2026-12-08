@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHero } from "@/components/layout/PageHero";
+import { JourneyRows, OrderLines } from "@/components/OrderLines";
 import { PlannerButton } from "@/components/PlannerButton";
-import { addOnNames } from "@/lib/booking/lines";
 import { balanceOf } from "@/lib/booking/payment-link";
 import { formatDate, formatDateTime, todayInMauritius } from "@/lib/dates";
 import { formatPrice } from "@/lib/money";
@@ -43,8 +43,7 @@ function closedReason({ payment, booking, item, bundled }: PaymentContext): Clos
 export async function PaymentPage({ token }: { token: string }) {
   const context = await findByToken(token);
   if (!context) notFound();
-  const { payment, booking, item, bundled, payments } = context;
-  const extras = addOnNames(booking, bundled?.title);
+  const { payment, booking, item, payments } = context;
   if (["paid", "refunded", "partially_refunded"].includes(payment.status)) redirect(`/booking/confirmation/${token}`);
 
   const closed = closedReason(context);
@@ -72,9 +71,8 @@ export async function PaymentPage({ token }: { token: string }) {
             {row("Name", booking.contact.name)}
             {row("Date", formatDate(booking.date))}
             {row("Guests", booking.guests)}
-            {bundled && row("Package with", bundled.title)}
-            {extras.length > 0 && row("Add-ons", extras.join(", "))}
-            {booking.total !== null && row("Total", formatPrice(booking.total))}
+            <JourneyRows booking={booking} />
+            <OrderLines lines={booking.lines} total={booking.total} />
             {paid > 0 && row("Already paid", formatPrice(paid))}
             {row(
               { deposit: "Deposit due now", balance: "Balance due now", full: "Due now" }[payment.purpose],

@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckoutForm } from "@/components/booking/CheckoutForm";
+import { CartAirport } from "@/components/booking/CartAirport";
 import { PageHero } from "@/components/layout/PageHero";
+import { JourneyRows, OrderLines } from "@/components/OrderLines";
 import { PlannerButton } from "@/components/PlannerButton";
 import { priceSelection } from "@/lib/booking/quote";
 import { formatDate } from "@/lib/dates";
 import { dialCodes } from "@/lib/dial-codes";
 import { formatPrice } from "@/lib/money";
 import { itemPath } from "@/lib/paths";
+import { AIRPORT_SLUG } from "@/lib/transport/config";
+import { transportConfig } from "@/lib/transport/load";
 import { readSelection } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
@@ -48,10 +52,11 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
   const priced = await priceSelection(selection.data);
   if (!priced.ok) return <Problem message={priced.message} />;
 
-  const { item, mode, quote, plan, vehicle, bundled } = priced.value;
+  const { item, mode, order, plan } = priced.value;
   const s = selection.data;
   const back = `${itemPath(item)}#reserve`;
   const instant = mode === "instant";
+  const own = item.slug === AIRPORT_SLUG;
 
   const row = (label: string, value: React.ReactNode, key = label) => (
     <div key={key} className="flex justify-between gap-4 border-b border-rule py-2">
@@ -69,43 +74,31 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
             {item.title}
           </h2>
           {item.is_placeholder && <p className="badge mt-2">Sample content</p>}
-          {bundled && <p className="t-label mt-2">Package with {bundled.title}</p>}
           <dl className="mt-3">
-            {row(
-              "Date",
-              s.endDate && s.endDate !== s.date ? `${formatDate(s.date)} to ${formatDate(s.endDate)}` : formatDate(s.date),
-            )}
-            {row("Guests", s.guests)}
-            {quote && row(item.title, formatPrice(quote.base), "base")}
-            {quote?.addOns.map((a) => row(a.name, a.amount === null ? "TBC" : formatPrice(a.amount), a.slug))}
-            {row(
-              instant ? "Total" : "Estimate",
-              quote ? <strong>{formatPrice(quote.total)}</strong> : item.type === "activity" ? "Price TBC" : "On request",
-              "total",
-            )}
+            {!own &&
+              row(
+                "Date",
+                s.endDate && s.endDate !== s.date ? `${formatDate(s.date)} to ${formatDate(s.endDate)}` : formatDate(s.date),
+              )}
+            {!own && row("Guests", s.guests)}
+            <JourneyRows booking={{ transport: s.transport ?? null, airport: s.airport ?? null }} />
+            <OrderLines lines={order.lines} total={order.total} totalLabel={instant ? "Total" : "Estimate"} />
             {plan && row(plan.purpose === "deposit" ? "Deposit due now (30%)" : "Due now", <strong>{formatPrice(plan.dueNow)}</strong>, "due")}
             {plan?.balanceDueDate && row(`Balance due by ${formatDate(plan.balanceDueDate)}`, formatPrice(plan.balance), "balance")}
           </dl>
-          {vehicle && (
-            <div className="mt-4 border border-rule p-3">
-              <p className="t-label">Vehicle request</p>
-              <p>
-                {vehicle.title} · {s.vehicleHotel}
-                <br />
-                {formatDate(s.vehicleFrom ?? s.date)}
-                {s.vehicleTo && s.vehicleTo !== (s.vehicleFrom ?? s.date) ? ` to ${formatDate(s.vehicleTo)}` : ""}
-              </p>
-              <p className="t-small">
-                {vehicle.price !== null ? `From ${formatPrice(vehicle.price)}. ` : ""}Not included in the amounts above: a
-                planner confirms the price and sends a separate payment link.
-              </p>
-            </div>
-          )}
           {!instant && <p className="notice mt-4">Nothing is charged now. A planner confirms, then emails a secure payment link.</p>}
           <p className="t-small mt-3">All prices are in euros (EUR).</p>
           <Link href={back} className="link mt-2 inline-block">
             Change my choices
           </Link>
+          {!own && (
+            <CartAirport
+              key={query.toString()}
+              query={query.toString()}
+              guests={s.guests}
+              config={transportConfig()}
+            />
+          )}
         </section>
 
         <section aria-labelledby="details-h" className="plate">
@@ -115,7 +108,7 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
           <CheckoutForm
             selectionQuery={query.toString()}
             instant={instant}
-            defaultHotel={s.vehicleHotel}
+            defaultHotel={s.transport?.pickup.place ?? (s.airport?.arrival ?? s.airport?.departure)?.place}
             dialCodes={dialCodes()}
           />
         </section>

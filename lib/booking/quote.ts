@@ -1,27 +1,28 @@
 import "server-only";
 import { bookingMode, type BookingMode } from "@/lib/booking-mode";
 import { todayInMauritius } from "@/lib/dates";
+import { buildOrder, type Order } from "@/lib/order";
 import { livePayments } from "@/lib/payments";
-import { depositPlan, quote, type PaymentPlan, type Quote } from "@/lib/pricing";
+import { depositPlan, type PaymentPlan } from "@/lib/pricing";
 import { adminDb } from "@/lib/supabase/admin";
+import { AIRPORT_SLUG } from "@/lib/transport/config";
+import { transportConfig } from "@/lib/transport/load";
 import type { AddOn, Item, PackageRule } from "@/lib/types";
 import type { Selection } from "@/lib/validation";
 
 export type PricedSelection = {
   item: Item;
   mode: Exclude<BookingMode, "enquiry">;
-  addOns: AddOn[];
-  quote: Quote | null;
+  order: Order;
   /** null for requests: a planner confirms the price first */
   plan: PaymentPlan | null;
-  vehicle: Item | null;
   /** the second activity, when booked as a package */
   bundled: Item | null;
 };
 
 export type Priced = { ok: true; value: PricedSelection } | { ok: false; message: string };
 
-/** Turns a guest's choices into prices, using only values from the database. */
+/** Turns a guest's choices into an order, using only database values and the price file. */
 export async function priceSelection(selection: Selection): Promise<Priced> {
   const db = adminDb();
   const { data, error } = await db
@@ -38,7 +39,8 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
   };
   if (item.status !== "live" || category.status !== "live") return { ok: false, message: "This is coming soon." };
 
-  const mode = bookingMode(item, livePayments());
+  const live = livePayments();
+  const mode = bookingMode(item, live);
   if (mode === "enquiry") return { ok: false, message: "This one is arranged by enquiry. Please use the enquiry form." };
   if (item.max_guests && selection.guests > item.max_guests) {
     return { ok: false, message: `This takes up to ${item.max_guests} guests.` };
@@ -52,31 +54,18 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
 
   // Day-priced items and vehicles can run over several dates.
   const endDate = item.price_unit === "per_day" || item.type === "vehicle" ? selection.endDate : undefined;
-  const { data: open, error: capacityError } = await db.rpc("has_capacity", {
-    p_item_id: item.id,
-    p_from: selection.date,
-    p_to: endDate ?? selection.date,
-    p_guests: selection.guests,
-  });
-  if (capacityError) throw new Error(capacityError.message);
-  if (!open) return { ok: false, message: "That date is not available. Please choose another, or speak to a planner." };
-
-  let vehicle: Item | null = null;
-  if (selection.vehicle) {
-    if (item.type !== "activity") return { ok: false, message: "A vehicle can only be added to an activity." };
-    const found = await db
-      .from("items")
-      .select("*")
-      .eq("slug", selection.vehicle)
-      .eq("type", "vehicle")
-      .eq("is_published", true)
-      .maybeSingle();
-    if (found.error) throw new Error(found.error.message);
-    vehicle = found.data as Item | null;
-    if (!vehicle) return { ok: false, message: "That vehicle is no longer available." };
-    if (vehicle.max_guests && selection.guests > vehicle.max_guests) {
-      return { ok: false, message: `The ${vehicle.title} takes up to ${vehicle.max_guests} guests.` };
-    }
+  const hasRoom = async (itemId: string) => {
+    const result = await db.rpc("has_capacity", {
+      p_item_id: itemId,
+      p_from: selection.date,
+      p_to: endDate ?? selection.date,
+      p_guests: selection.guests,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return Boolean(result.data);
+  };
+  if (!(await hasRoom(item.id))) {
+    return { ok: false, message: "That date is not available. Please choose another, or speak to a planner." };
   }
 
   // The package: a second activity from the paired sub-category, checked here, not in the browser.
@@ -97,29 +86,44 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
     if (bundled.max_guests && selection.guests > bundled.max_guests) {
       return { ok: false, message: `${bundled.title} takes up to ${bundled.max_guests} guests.` };
     }
-    const second_open = await db.rpc("has_capacity", {
-      p_item_id: bundled.id,
-      p_from: selection.date,
-      p_to: selection.date,
-      p_guests: selection.guests,
-    });
-    if (second_open.error) throw new Error(second_open.error.message);
-    if (!second_open.data) return { ok: false, message: `${bundled.title} is not available on that date.` };
+    if (!(await hasRoom(bundled.id))) return { ok: false, message: `${bundled.title} is not available on that date.` };
   }
 
-  const priced = quote({
-    item,
+  // Private transport goes with activities. A transfer is the airport service itself.
+  const own = item.slug === AIRPORT_SLUG;
+  if (selection.transport && item.type !== "activity") {
+    return { ok: false, message: "Private transport is added to an activity." };
+  }
+
+  // An airport transfer added to an activity keeps the booking mode of the transfer service.
+  let airportInstant = true;
+  if (selection.airport && !own) {
+    const service = await db.from("items").select("*").eq("slug", AIRPORT_SLUG).eq("is_published", true).maybeSingle();
+    if (service.error) throw new Error(service.error.message);
+    if (!service.data) return { ok: false, message: "Airport transfers are not available just now." };
+    airportInstant = bookingMode(service.data as Item, live) === "instant";
+  }
+
+  const order = buildOrder({
+    item: own ? null : item,
     guests: selection.guests,
     date: selection.date,
     endDate,
     addOns,
     bundle: bundled && rule ? { item: bundled, rule } : null,
+    config: transportConfig(),
+    transport: selection.transport,
+    airport: selection.airport,
   });
-  // A package is paid online only if BOTH activities are instant book.
-  const bothInstant = mode === "instant" && (!bundled || bookingMode(bundled, livePayments()) === "instant");
-  const plan = bothInstant && priced && priced.total > 0 ? depositPlan(priced.total, selection.date, todayInMauritius()) : null;
-  // A free or unpriced selection cannot be paid online.
-  const effectiveMode = plan ? "instant" : "request";
 
-  return { ok: true, value: { item, mode: effectiveMode, addOns, quote: priced, plan, vehicle, bundled } };
+  // Online payment needs every part to be instant book and every line priced.
+  // The transfer service has no price of its own, so its mode is read from the switch.
+  const mainInstant = own ? item.request_only === false : mode === "instant";
+  const instant = mainInstant && airportInstant && (!bundled || bookingMode(bundled, live) === "instant");
+  const plan =
+    instant && order.total !== null && order.total > 0
+      ? depositPlan(order.total, selection.date, todayInMauritius())
+      : null;
+
+  return { ok: true, value: { item, mode: plan ? "instant" : "request", order, plan, bundled } };
 }

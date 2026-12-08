@@ -57,7 +57,7 @@ export default async function Home() {
       <section aria-label="How it works" className="bg-sand">
         <ol className="wrap grid list-none gap-6 py-8 text-center sm:grid-cols-3">
           {[
-            ["Choose", "Pick an experience, a stay or a service."],
+            ["Choose", "Pick an experience or a service."],
             ["Personalise", "Choose your date and your number of guests."],
             ["Relax", "Pay securely, or let a planner confirm first."],
           ].map(([title, line]) => (

@@ -7,7 +7,7 @@ import { getItems } from "@/lib/data";
 export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Services",
-  description: "All PrimaLuxGo services in Mauritius: private guides, concierge and chauffeur transfers.",
+  description: "PrimaLuxGo services in Mauritius: airport transfers, private guides and concierge.",
   alternates: { canonical: "/services" },
 };
 
@@ -15,14 +15,14 @@ export default async function Services() {
   const items = await getItems("service");
   return (
     <>
-      <PageHero kicker="Services" title="Everything we arrange" intro="Private guides, concierge and chauffeur transfers." />
+      <PageHero kicker="Services" title="Everything we arrange" intro="Airport transfers, private guides and concierge." />
       <div className="wrap pb-16">
         <CardGrid items={items} />
         <aside className="plate mt-12 text-center">
-          <p>Need a car for the day, or a journey planned from start to finish?</p>
+          <p>Need transport for an activity, or a journey planned from start to finish?</p>
           <div className="mt-3 flex flex-wrap justify-center gap-3">
             <Link href="/transport" className="btn">
-              See the vehicles
+              See transport
             </Link>
             <Link href="/contact" className="btn">
               Plan my trip

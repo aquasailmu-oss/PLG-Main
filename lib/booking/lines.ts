@@ -1,8 +1,31 @@
-import type { Booking } from "@/lib/types";
+import { formatDateTime } from "@/lib/dates";
+import { formatPrice } from "@/lib/money";
+import { missingAmount } from "@/lib/order";
+import type { Booking, OrderLine } from "@/lib/types";
 
-/** The extras on a booking, without the package lines (shown separately). */
-export function addOnNames(booking: Pick<Booking, "add_ons">, bundledTitle?: string): string[] {
-  return booking.add_ons
-    .filter((a) => a.slug !== "package-saving" && a.name !== bundledTitle)
-    .map((a) => a.name);
+/** "€28 · Rs 1,500", "−€70", or the to-be-confirmed wording. */
+export function lineAmount(line: OrderLine): string {
+  const euros = line.amount === null ? missingAmount(line) : formatPrice(line.amount).replace("-", "−");
+  return line.note ? `${euros} · ${line.note}` : euros;
+}
+
+/** Pickup, drop-off and flight details as label and value pairs. */
+export function journeyRows({ transport, airport }: Pick<Booking, "transport" | "airport">): [string, string][] {
+  const rows: [string, string][] = [];
+  if (transport) {
+    rows.push(["Collect from", transport.pickup.place]);
+    rows.push(["Drop off at", transport.dropoff?.place ?? `${transport.pickup.place} (same place)`]);
+  }
+  if (airport) {
+    // Flight times are local Mauritius times.
+    const when = (at: string) => formatDateTime(`${at}:00+04:00`);
+    if (airport.arrival) {
+      rows.push(["Arriving", `${airport.arrival.flight}, ${when(airport.arrival.at)}, to ${airport.arrival.place}`]);
+    }
+    if (airport.departure) {
+      rows.push(["Departing", `${airport.departure.flight}, ${when(airport.departure.at)}, from ${airport.departure.place}`]);
+    }
+    rows.push(["Transfer guests and bags", `${airport.guests} guests, ${airport.luggage} bags`]);
+  }
+  return rows;
 }

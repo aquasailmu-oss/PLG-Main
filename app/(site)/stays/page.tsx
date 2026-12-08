@@ -1,29 +1,30 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { CardGrid } from "@/components/cards/ItemCardView";
 import { PageHero } from "@/components/layout/PageHero";
-import { getItems } from "@/lib/data";
+import { PlannerButton } from "@/components/PlannerButton";
+import { getCategories, getItems } from "@/lib/data";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Stays",
-  description: "Stays in Mauritius arranged by PrimaLuxGo, by enquiry.",
+  description: "Stays from PrimaLuxGo are coming soon.",
   alternates: { canonical: "/stays" },
 };
 
 export default async function Stays() {
-  const items = await getItems("stay");
+  const soon = (await getCategories()).find((c) => c.slug === "stays")?.status === "coming_soon";
   return (
     <>
-      <PageHero kicker="Stays" title="Where you stay" intro="Resorts, hotels and villas. Tell us your dates and a planner replies." />
+      <PageHero kicker="Stays" title={soon ? "Coming soon" : "Where you stay"} />
       <div className="wrap pb-16">
-        <CardGrid items={items} />
-        <aside className="plate mt-12 text-center">
-          <p>Stay anywhere. We will arrange the rest.</p>
-          <Link href="/transport" className="btn mt-3">
-            Add private transport
-          </Link>
-        </aside>
+        {soon ? (
+          <div className="grid justify-items-center gap-4 text-center">
+            <p>Stays are coming soon.</p>
+            <PlannerButton message="Hello, please tell me when stays are available." className="btn btn-primary" />
+          </div>
+        ) : (
+          <CardGrid items={await getItems("stay")} />
+        )}
       </div>
     </>
   );

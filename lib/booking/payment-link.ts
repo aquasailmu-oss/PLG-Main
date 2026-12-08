@@ -5,7 +5,7 @@ import { sendPaymentLink } from "@/lib/email/notify";
 import { fromCents, toCents } from "@/lib/money";
 import { adminDb } from "@/lib/supabase/admin";
 import { newToken } from "@/lib/tokens";
-import type { Booking, Payment, PaymentPurpose } from "@/lib/types";
+import type { Booking, OrderLine, Payment, PaymentPurpose } from "@/lib/types";
 
 const LINK_DAYS = 7;
 
@@ -40,6 +40,8 @@ export async function issuePaymentLink(input: {
   purpose: PaymentPurpose;
   total?: number;
   deposit?: number;
+  /** the planner's confirmed amounts: they become the guest's bill */
+  lines?: OrderLine[];
 }): Promise<LinkResult> {
   const { token, hash } = newToken();
   // Seven days, but never past the end of the activity day in Mauritius (UTC+4).
@@ -61,6 +63,12 @@ export async function issuePaymentLink(input: {
     const code = Object.keys(MESSAGES).find((k) => error.message.includes(k));
     if (code) return { ok: false, message: MESSAGES[code] };
     throw new Error(`issue_payment_link: ${error.message}`);
+  }
+
+  // Saved before the email is written, so that the email shows the confirmed amounts.
+  if (input.lines) {
+    const saved = await adminDb().from("bookings").update({ lines: input.lines }).eq("id", input.bookingId);
+    if (saved.error) throw new Error(`save lines: ${saved.error.message}`);
   }
 
   const url = `${siteUrl()}/pay/${token}`;

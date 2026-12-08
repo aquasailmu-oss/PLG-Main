@@ -110,8 +110,14 @@ export type Offer = {
 
 export type Contact = { name: string; email: string; phone?: string };
 
-/** amount null = price still to be confirmed; negative = a package saving */
-export type BookingAddOn = { slug: string; name: string; amount: number | null };
+/** One line of the bill, in euros. amount null = to be confirmed; negative = a saving. */
+export type OrderLine = {
+  kind: "activity" | "package" | "saving" | "addon" | "transport" | "airport";
+  label: string;
+  amount: number | null;
+  /** transport only: the price in rupees, for information */
+  note?: string;
+};
 
 export type Booking = {
   id: string;
@@ -128,7 +134,10 @@ export type Booking = {
   currency: "EUR";
   status: BookingStatus;
   payment_intent_id: string | null;
-  add_ons: BookingAddOn[];
+  lines: OrderLine[];
+  /** pickup and drop-off for private transport, when chosen */
+  transport: import("./transport/selection").TransportChoice | null;
+  airport: import("./transport/selection").AirportChoice | null;
   contact: Contact;
   hotel: string | null;
   pickup_time: string | null;

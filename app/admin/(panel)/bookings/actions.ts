@@ -26,8 +26,15 @@ export async function sendLink(bookingId: string, _: AdminState, form: FormData)
 
   // The total can be set or changed only while nothing has been received.
   let total = booking.total;
+  let lines = booking.lines;
   const rawTotal = form.get("total");
-  if (paid === 0 && rawTotal !== null) {
+  if (paid === 0 && booking.lines.length > 0 && form.has("line_0")) {
+    const amounts = booking.lines.map((_, i) => z.coerce.number().min(-10_000_000).max(10_000_000).safeParse(form.get(`line_${i}`) || NaN));
+    if (amounts.some((a) => !a.success)) return { message: "Give every line an amount (0 if there is no charge)." };
+    lines = booking.lines.map((line, i) => ({ ...line, amount: fromCents(toCents(amounts[i].data!)) }));
+    total = fromCents(lines.reduce((sum, l) => sum + toCents(l.amount!), 0));
+    if (total <= 0) return { message: "The total must be above zero." };
+  } else if (paid === 0 && rawTotal !== null) {
     const parsed = money.safeParse(rawTotal);
     if (!parsed.success) return { message: `Total: ${parsed.error.issues[0].message}` };
     total = fromCents(toCents(parsed.data));
@@ -56,6 +63,7 @@ export async function sendLink(bookingId: string, _: AdminState, form: FormData)
     purpose,
     total: paid === 0 ? total : undefined,
     deposit: paid === 0 ? (purpose === "deposit" ? amount : total) : undefined,
+    lines: lines !== booking.lines ? lines : undefined,
   });
   revalidatePath("/admin", "layout");
   if (!result.ok) return { message: result.message };

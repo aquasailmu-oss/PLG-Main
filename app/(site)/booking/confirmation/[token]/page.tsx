@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { TicketStub } from "@/components/art/TicketStub";
 import { PageHero } from "@/components/layout/PageHero";
+import { JourneyRows, OrderLines } from "@/components/OrderLines";
 import { PlannerButton } from "@/components/PlannerButton";
 import { balanceOf } from "@/lib/booking/payment-link";
 import { formatDate } from "@/lib/dates";
@@ -16,7 +17,7 @@ export default async function Confirmation({ params }: PageProps<"/booking/confi
   const { token } = await params;
   const context = await findByToken(token);
   if (!context) notFound();
-  const { payment, booking, item, bundled, payments } = context;
+  const { payment, booking, item, payments } = context;
   if (!["paid", "refunded", "partially_refunded"].includes(payment.status)) redirect(`/pay/${token}`);
 
   const { paid, outstanding } = balanceOf(booking, payments);
@@ -58,9 +59,9 @@ export default async function Confirmation({ params }: PageProps<"/booking/confi
           {row("Currency", currencyName(payment.currency))}
           {row("Reference", booking.reference)}
           {row("Experience", item.title)}
-          {bundled && row("Package with", bundled.title)}
           {row("Date", formatDate(booking.date))}
-          {booking.total !== null && row("Total", formatPrice(booking.total))}
+          <JourneyRows booking={booking} />
+          <OrderLines lines={booking.lines} total={booking.total} />
           {row("Paid", formatPrice(paid))}
           {confirmed && outstanding !== null && row("Balance to pay", formatPrice(outstanding))}
         </dl>

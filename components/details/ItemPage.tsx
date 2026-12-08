@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MauritiusMap } from "@/components/art/MauritiusMap";
+import { AirportPanel } from "@/components/booking/AirportPanel";
 import { BookingPanel } from "@/components/booking/BookingPanel";
 import { EnquiryForm } from "@/components/booking/EnquiryForm";
 import { CardGrid, comingSoon } from "@/components/cards/ItemCardView";
@@ -17,6 +18,8 @@ import { siteUrl } from "@/lib/env";
 import { livePayments } from "@/lib/payments";
 import { formatPrice } from "@/lib/money";
 import { coastLabel, tbcFields } from "@/lib/tbc";
+import { AIRPORT_SLUG } from "@/lib/transport/config";
+import { transportConfig } from "@/lib/transport/load";
 import { itemPath, SECTION_PATH } from "@/lib/paths";
 import type { ItemDetail, ItemType } from "@/lib/types";
 
@@ -86,12 +89,14 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
 
   const mode = bookingMode(item, livePayments());
   const soon = comingSoon(item);
-  const [vehicles, stays, siblings, rule] = await Promise.all([
-    type === "activity" ? getItems("vehicle") : [],
-    type === "activity" ? getItems("stay") : [],
+  const [siblings, rule, airportService] = await Promise.all([
     getItems(type),
     type === "activity" ? getPackageRule() : null,
+    type === "activity" ? getItem("service", AIRPORT_SLUG) : null,
   ]);
+  const isAirport = item.slug === AIRPORT_SLUG;
+  // Facts that have not been supplied are shown as TBC for these.
+  const showTbc = type === "activity" || isAirport;
   const related = siblings
     .filter((s) => s.id !== item.id && s.category_id === item.category_id)
     .sort((a, b) => Number(b.subcategory_id === item.subcategory_id) - Number(a.subcategory_id === item.subcategory_id))
@@ -172,9 +177,9 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
               )}
               <div>
                 <dt className="t-label text-muted">Duration</dt>
-                <dd>{item.duration ?? (isActivity ? "TBC" : "To be arranged")}</dd>
+                <dd>{item.duration ?? (showTbc ? "TBC" : "To be arranged")}</dd>
               </div>
-              {(isActivity || item.max_guests) && (
+              {(showTbc || item.max_guests) && (
                 <div>
                   <dt className="t-label text-muted">Maximum guests</dt>
                   <dd>{item.max_guests ?? "TBC"}</dd>
@@ -191,8 +196,8 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
             </dl>
             <div className="max-w-[65ch] whitespace-pre-line">{item.description}</div>
             <div className="grid gap-6 sm:grid-cols-2">
-              <List title="Included" items={item.inclusions} tbc={isActivity} />
-              <List title="Not included" items={item.exclusions} tbc={isActivity} />
+              <List title="Included" items={item.inclusions} tbc={showTbc} />
+              <List title="Not included" items={item.exclusions} tbc={showTbc} />
             </div>
 
             {parts.map((part) => (
@@ -239,12 +244,15 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
             </p>
             {soon ? (
               <p className="notice">This experience is coming soon and cannot be booked yet.</p>
+            ) : isAirport && mode !== "enquiry" ? (
+              <AirportPanel slug={item.slug} config={transportConfig()} instant={mode === "instant"} />
             ) : mode === "enquiry" ? (
               <EnquiryForm itemSlug={item.slug} withDates submitLabel="Send enquiry" />
             ) : (
               <BookingPanel
                 item={{
                   slug: item.slug,
+                  title: item.title,
                   type: item.type,
                   price: item.price,
                   price_unit: item.price_unit,
@@ -262,14 +270,8 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
                 }))}
                 packageRule={rule}
                 blackouts={item.blackouts}
-                vehicles={vehicles.map((v) => ({
-                  slug: v.slug,
-                  title: v.title,
-                  seats: v.max_guests,
-                  price: v.price,
-                  price_unit: v.price_unit,
-                }))}
-                stays={stays.map((s) => s.title)}
+                transport={isActivity ? transportConfig() : undefined}
+                airport={airportService ? { instant: bookingMode(airportService, livePayments()) === "instant" } : null}
               />
             )}
             <div className="mt-3 grid">

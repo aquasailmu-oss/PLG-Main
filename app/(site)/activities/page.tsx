@@ -125,7 +125,7 @@ export default async function Activities({ searchParams }: PageProps<"/activitie
         )}
 
         <aside className="plate mt-12 text-center">
-          <p>Looking for a guide, a chauffeur or a concierge?</p>
+          <p>Looking for a guide, an airport transfer or a concierge?</p>
           <Link href="/services" className="btn mt-3">
             See all services
           </Link>

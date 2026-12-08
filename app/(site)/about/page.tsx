@@ -16,8 +16,8 @@ export default function About() {
       <PageHero kicker="About" title="Private, unhurried days" />
       <div className="mx-auto grid max-w-[70ch] gap-8 px-4 pb-16">
         <p>
-          PrimaLuxGo Co ltd is a luxury tour operator in Mauritius. We arrange private experiences, stays, transport and
-          services for couples, families and celebration groups.
+          PrimaLuxGo Co ltd is a luxury tour operator in Mauritius. We arrange private experiences, transport and services
+          for couples, families and celebration groups.
         </p>
         <section>
           <h2 className="t-h2">How we work</h2>
