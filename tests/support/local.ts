@@ -72,11 +72,14 @@ export async function ensureFixtures(slugs: string[]) {
       { onConflict: "slug" },
     );
     if (error) throw error;
+    // Blackouts left by earlier runs would collide with randomly chosen dates.
+    const item = await itemBySlug(slug);
+    await db.from("availability").delete().eq("item_id", item.id);
   }
   if (slugs.includes("fx-hike")) {
     const addOn = await db
       .from("add_ons")
-      .upsert({ slug: "fx-photographer", name: "Fixture Photographer", price: 150, is_published: true }, { onConflict: "slug" })
+      .upsert({ slug: "fx-photographer", name: "Fixture Photographer", price: 150, price_unit: "per_booking", is_published: true }, { onConflict: "slug" })
       .select("id")
       .single();
     if (addOn.error) throw addOn.error;
