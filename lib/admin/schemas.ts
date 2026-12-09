@@ -31,7 +31,7 @@ const sortOrder = z.coerce.number().int().min(0).max(100000);
 
 export const itemSchema = z
   .object({
-    type: z.enum(["activity", "service", "stay", "vehicle"]),
+    type: z.enum(["activity", "service", "stay"]),
     title: text(160).min(1, "Give it a title"),
     slug,
     category_id: z.uuid("Choose a class"),
@@ -63,11 +63,11 @@ export const itemSchema = z
     enquiry_only: checkbox,
     is_placeholder: checkbox,
   })
-  // Fixed rules: stays are enquiries; vehicles are never paid instantly.
+  // Fixed rule: stays are enquiries.
   .transform((v) => ({
     ...v,
     enquiry_only: v.type === "stay" ? true : v.enquiry_only,
-    request_only: v.type === "vehicle" && !v.enquiry_only ? true : v.request_only,
+    request_only: v.request_only,
   }));
 
 export const faqSchema = z.object({

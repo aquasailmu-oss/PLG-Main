@@ -4,6 +4,7 @@ import { daysBetween } from "./dates";
 import { fromCents, toCents } from "./money";
 import { packageSavingCents } from "./pricing";
 import type { AirportChoice, TransportChoice } from "./transport/selection";
+import { vehicleById } from "./transport/fleet";
 import { airportPrice, resolveZone, rupees, transportPrice, type TransportQuote } from "./transport/pricing";
 import type { TransportConfig } from "./transport/config";
 import type { AddOn, Item, OrderLine, PackageRule } from "./types";
@@ -68,8 +69,8 @@ export function buildOrder(input: OrderInput): Order {
       transportLine(
         config,
         "transport",
-        `Private transport: from ${transport.pickup.place}, back to ${back}`,
-        transportPrice(config, { activity: item.slug, pickupZone, dropoffZone, guests }),
+        `Private transport${vehicleById(transport.vehicle) ? ` (${vehicleById(transport.vehicle)!.name})` : ""}: from ${transport.pickup.place}, back to ${back}`,
+        transportPrice(config, { activity: item.slug, vehicle: transport.vehicle, pickupZone, dropoffZone, guests }),
       ),
     );
   }
@@ -85,8 +86,8 @@ export function buildOrder(input: OrderInput): Order {
         transportLine(
           config,
           "airport",
-          `Airport transfer: ${label} ${leg.place}`,
-          airportPrice(config, { direction, zone, guests: airport.guests }),
+          `Airport transfer${vehicleById(airport.vehicle) ? ` (${vehicleById(airport.vehicle)!.name})` : ""}: ${label} ${leg.place}`,
+          airportPrice(config, { direction, vehicle: airport.vehicle, zone, guests: airport.guests }),
         ),
       );
     }

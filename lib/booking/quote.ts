@@ -52,8 +52,8 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
     return { ok: false, message: "One of the add-ons is no longer available. Please choose again." };
   }
 
-  // Day-priced items and vehicles can run over several dates.
-  const endDate = item.price_unit === "per_day" || item.type === "vehicle" ? selection.endDate : undefined;
+  // Day-priced items can run over several dates.
+  const endDate = item.price_unit === "per_day" ? selection.endDate : undefined;
   const hasRoom = async (itemId: string) => {
     const result = await db.rpc("has_capacity", {
       p_item_id: itemId,

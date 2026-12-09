@@ -20,7 +20,7 @@ export function bookingMode(item: ModeInput, livePayments = false): BookingMode 
   // Airport transfers are priced by journey, so the service itself carries no price.
   if (item.type === "service" && item.slug === AIRPORT_SLUG) return item.request_only === false ? "instant" : "request";
   // Instant only when it is switched on AND the price is complete; TBC means request.
-  if (item.type === "vehicle" || item.request_only !== false || item.price === null || item.price_unit === null) {
+  if (item.request_only !== false || item.price === null || item.price_unit === null) {
     return "request";
   }
   return "instant";

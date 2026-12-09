@@ -1,10 +1,8 @@
 import type { ItemType } from "./types";
 
-export const SECTION_PATH: Record<ItemType, string> = {
-  activity: "/activities",
-  service: "/services",
-  stay: "/stays",
-  vehicle: "/transport",
-};
-
-export const itemPath = (item: { type: ItemType; slug: string }) => `${SECTION_PATH[item.type]}/${item.slug}`;
+/** Only activities have a page each. The airport transfer is booked on the Transport page. */
+export function itemPath(item: { type: ItemType; slug: string }): string {
+  if (item.type === "activity") return `/activities/${item.slug}`;
+  if (item.type === "stay") return "/stays";
+  return "/transport";
+}

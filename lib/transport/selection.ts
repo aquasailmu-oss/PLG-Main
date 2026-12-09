@@ -1,17 +1,19 @@
 // What a guest chose, with places resolved to zones.
 import { z } from "zod";
 import { isIsoDate, todayInMauritius } from "@/lib/dates";
+import { fitsParty, vehicleById, type VehicleId } from "./fleet";
 
 const text = (max: number) => z.string().trim().max(max);
 
 export type Place = { place: string; area?: string };
 
-export type TransportChoice = { pickup: Place; dropoff?: Place };
+export type TransportChoice = { pickup: Place; dropoff?: Place; vehicle: VehicleId };
 
 export type AirportLeg = Place & { flight: string; at: string };
 
 export type AirportChoice = {
   direction: "arrival" | "departure" | "return";
+  vehicle: VehicleId;
   guests: number;
   luggage: number;
   arrival?: AirportLeg;
@@ -22,12 +24,14 @@ type Issue = (path: string, message: string) => void;
 
 const FIELDS = [
   "transport",
+  "transportVehicle",
   "pickupHotel",
   "pickupArea",
   "otherDropoff",
   "dropoffHotel",
   "dropoffArea",
   "airport",
+  "airportVehicle",
   "arrivalFlight",
   "arrivalAt",
   "arrivalHotel",
@@ -51,6 +55,14 @@ const place = (hotel: string | undefined, area: string | undefined): Place => ({
   place: text(200).parse(hotel ?? "").slice(0, 200),
   area: area || undefined,
 });
+
+/** One of the two vehicles, and it must hold the party. */
+function vehicleOf(raw: string | undefined, guests: number, field: string, issue: Issue): VehicleId {
+  const vehicle = vehicleById(raw);
+  if (!vehicle) issue(field, "Choose a vehicle");
+  else if (!fitsParty(vehicle.id, guests)) issue(field, `The ${vehicle.name} holds ${vehicle.capacity}`);
+  return (vehicle?.id ?? "toyota-voxy") as VehicleId;
+}
 
 function leg(fields: TransportFields, kind: "arrival" | "departure", issue: Issue, fallback?: Place): AirportLeg {
   const flight = (fields[`${kind}Flight`] ?? "").trim().toUpperCase();
@@ -86,7 +98,8 @@ export function parseTransport(
       dropoff = place(fields.dropoffHotel, fields.dropoffArea);
       if (dropoff.place.length < 2) issue("dropoffHotel", "Tell us where to drop you off");
     }
-    result.transport = { pickup, dropoff };
+    const vehicle = vehicleOf(fields.transportVehicle, defaultGuests ?? 1, "transportVehicle", issue);
+    result.transport = { pickup, dropoff, vehicle };
   }
 
   const direction = fields.airport;
@@ -103,7 +116,8 @@ export function parseTransport(
         ? leg(fields, "departure", issue, arrival ? { place: arrival.place, area: arrival.area } : undefined)
         : undefined;
     if (arrival && departure && departure.at <= arrival.at) issue("departureAt", "The departure must be after the arrival");
-    result.airport = { direction, guests, luggage, arrival, departure };
+    const vehicle = vehicleOf(fields.airportVehicle, guests, "airportVehicle", issue);
+    result.airport = { direction, vehicle, guests, luggage, arrival, departure };
   }
   return result;
 }

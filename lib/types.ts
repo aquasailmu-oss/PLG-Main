@@ -1,4 +1,4 @@
-export type ItemType = "activity" | "service" | "stay" | "vehicle";
+export type ItemType = "activity" | "service" | "stay";
 export type PriceUnit = "per_person" | "per_group" | "per_transfer" | "per_day" | "per_night" | "per_hour";
 export type CategoryKind = "collection" | "subcategory" | "moment" | "stays" | "transport" | "services";
 export type ListingStatus = "live" | "coming_soon";

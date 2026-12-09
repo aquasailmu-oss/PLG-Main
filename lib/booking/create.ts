@@ -39,7 +39,7 @@ export async function createBooking(selection: Selection, details: Details): Pro
       package_item_id: bundled?.id,
       reference,
       date: selection.date,
-      end_date: item.price_unit === "per_day" || item.type === "vehicle" ? selection.endDate : undefined,
+      end_date: item.price_unit === "per_day" ? selection.endDate : undefined,
       guests: selection.guests,
       contact: details.contact,
       guest: details.guest,

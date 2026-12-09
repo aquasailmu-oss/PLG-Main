@@ -1,7 +1,8 @@
 // Pure transport pricing. No guessing: if anything needed is missing, the answer
 // is "confirm" and a planner prices it.
-import { fromCents, toCents } from "@/lib/money";
+import { fromCents } from "@/lib/money";
 import type { TransportConfig } from "./config";
+import { fitsParty, type VehicleId } from "./fleet";
 
 export type TransportQuote =
   | { status: "priced"; mur: number; eur: number }
@@ -22,44 +23,43 @@ export function resolveZone(config: TransportConfig, place: string, pickedZone?:
   return config.zones.some((z) => z.id === pickedZone) ? (pickedZone as string) : null;
 }
 
-function total(
-  config: TransportConfig,
-  price: number | null | undefined,
-  basis: "per_vehicle" | "per_person" | null | undefined,
-  guests: number,
-): TransportQuote {
-  if (price == null || !basis) return CONFIRM;
-  if (basis === "per_vehicle" && !config.guestsPerVehicle) return CONFIRM;
-  const units = basis === "per_person" ? guests : Math.ceil(guests / config.guestsPerVehicle!);
-  const mur = fromCents(toCents(price) * units);
+/** Prices are per vehicle. A party the chosen vehicle cannot take goes to a planner. */
+function total(config: TransportConfig, mur: number | null | undefined, vehicle: VehicleId | "" | null, guests: number): TransportQuote {
+  if (!vehicle || !fitsParty(vehicle, guests) || mur == null) return CONFIRM;
   const rate = config.exchangeRates.EUR;
   if (!rate) return { status: "confirm", mur };
   return { status: "priced", mur, eur: fromCents(Math.round((mur / rate) * 100)) };
 }
 
 /**
- * Collection, journey to the activity start and back.
+ * Collection, journey to the activity start and back, in one vehicle.
  * dropoffZone: leave out when it is the same as the pickup; null when unknown.
  */
 export function transportPrice(
   config: TransportConfig,
-  input: { activity: string; pickupZone: string | null; dropoffZone?: string | null; guests: number },
+  input: {
+    activity: string;
+    vehicle: VehicleId | "" | null;
+    pickupZone: string | null;
+    dropoffZone?: string | null;
+    guests: number;
+  },
 ): TransportQuote {
-  const { activity, pickupZone, dropoffZone, guests } = input;
-  if (!pickupZone) return CONFIRM;
+  const { activity, vehicle, pickupZone, dropoffZone, guests } = input;
+  if (!pickupZone || !vehicle) return CONFIRM;
   // No price rule has been supplied for returning somewhere else.
   if (dropoffZone !== undefined && dropoffZone !== pickupZone) return CONFIRM;
-  const entry = config.activities[activity];
-  return total(config, entry?.prices[pickupZone], entry?.basis, guests);
+  return total(config, config.activities[activity]?.[vehicle]?.[pickupZone], vehicle, guests);
 }
 
 export function airportPrice(
   config: TransportConfig,
-  input: { direction: "from_airport" | "to_airport"; zone: string | null; guests: number },
+  input: { direction: "from_airport" | "to_airport"; vehicle: VehicleId | "" | null; zone: string | null; guests: number },
 ): TransportQuote {
-  if (!input.zone) return CONFIRM;
-  const table = input.direction === "from_airport" ? config.airport.fromAirport : config.airport.toAirport;
-  return total(config, table[input.zone], config.airport.basis, input.guests);
+  const { direction, vehicle, zone, guests } = input;
+  if (!zone || !vehicle) return CONFIRM;
+  const table = direction === "from_airport" ? config.airport.fromAirport : config.airport.toAirport;
+  return total(config, table[vehicle]?.[zone], vehicle, guests);
 }
 
 /** "Rs 1,500 (about £24, $30)" - rupees, with the other currencies for information. */
@@ -67,9 +67,7 @@ export function rupees(config: TransportConfig, mur: number): string {
   const base = `Rs ${mur.toLocaleString("en-GB")}`;
   const others = (["GBP", "USD"] as const).flatMap((code) => {
     const rate = config.exchangeRates[code];
-    return rate
-      ? [new Intl.NumberFormat("en-GB", { style: "currency", currency: code }).format(mur / rate)]
-      : [];
+    return rate ? [new Intl.NumberFormat("en-GB", { style: "currency", currency: code }).format(mur / rate)] : [];
   });
   return others.length ? `${base} (about ${others.join(", ")})` : base;
 }

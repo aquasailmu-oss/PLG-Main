@@ -1,5 +1,6 @@
 import { formatDateTime } from "@/lib/dates";
 import { formatPrice } from "@/lib/money";
+import { vehicleById } from "@/lib/transport/fleet";
 import { missingAmount } from "@/lib/order";
 import type { Booking, OrderLine } from "@/lib/types";
 
@@ -13,6 +14,7 @@ export function lineAmount(line: OrderLine): string {
 export function journeyRows({ transport, airport }: Pick<Booking, "transport" | "airport">): [string, string][] {
   const rows: [string, string][] = [];
   if (transport) {
+    rows.push(["Vehicle", vehicleById(transport.vehicle)?.name ?? transport.vehicle]);
     rows.push(["Collect from", transport.pickup.place]);
     rows.push(["Drop off at", transport.dropoff?.place ?? `${transport.pickup.place} (same place)`]);
   }
@@ -25,6 +27,7 @@ export function journeyRows({ transport, airport }: Pick<Booking, "transport" | 
     if (airport.departure) {
       rows.push(["Departing", `${airport.departure.flight}, ${when(airport.departure.at)}, from ${airport.departure.place}`]);
     }
+    rows.push(["Transfer vehicle", vehicleById(airport.vehicle)?.name ?? airport.vehicle]);
     rows.push(["Transfer guests and bags", `${airport.guests} guests, ${airport.luggage} bags`]);
   }
   return rows;

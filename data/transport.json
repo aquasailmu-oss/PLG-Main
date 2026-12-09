@@ -1,8 +1,8 @@
 {
   "_howToFill": [
     "The only place transport prices live. Replace null (= TBC) with numbers, then redeploy.",
-    "All prices are in Mauritian rupees (MUR). An activity price covers collection, the journey to the activity start, and the journey back.",
-    "basis: \"per_vehicle\" or \"per_person\". For per_vehicle also set guestsPerVehicle.",
+    "All prices are in Mauritian rupees (MUR) and are per vehicle. An activity price covers collection, the journey to the activity start, and the journey back.",
+    "There are two vehicles, so every journey has a price for the Toyota Voxy and one for the Toyota Hiace 15-seater van.",
     "exchangeRates: how many rupees make 1 unit, e.g. EUR 50 means Rs 50 = 1 euro. EUR is needed to charge online.",
     "hotels: add \"Hotel name\": \"zone id\" so that choosing the hotel sets its zone.",
     "While anything needed is null, the site shows 'Price to be confirmed by a planner' and takes a request."
@@ -13,7 +13,6 @@
     "GBP": null,
     "USD": null
   },
-  "guestsPerVehicle": null,
   "zones": [
     {
       "id": "north",
@@ -89,53 +88,58 @@
   "hotels": {},
   "activities": {
     "private-catamaran-5-island-tour": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "private-cataspeed-5-island-tour": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "private-speedboat-5-island-tour": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "tube-riding": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "parasailing": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "undersea-walk": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "dolphin-watching": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "guided-city-tour-port-louis": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "horse-racing-champ-de-mars": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "le-pouce-mountain-hiking": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     },
     "pieter-both-hiking": {
-      "basis": null,
-      "prices": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     }
   },
   "airport": {
-    "basis": null,
-    "fromAirport": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
-    "toAirport": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+    "fromAirport": {
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+    },
+    "toAirport": {
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+    }
   }
 }

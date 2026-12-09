@@ -88,6 +88,8 @@ export const checkoutSchema = z
     return { ...v, phone };
   });
 
+export const launchSchema = z.object({ email: contactSchema.shape.email });
+
 export const enquirySchema = contactSchema
   .extend({
     item: z.string().optional().transform((v) => v || undefined).pipe(slug.optional()),
