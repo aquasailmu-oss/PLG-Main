@@ -45,7 +45,7 @@ export function ItemCardView({ item, headingLevel = 2 }: { item: ItemCard; headi
           <Link href={href}>{item.title}</Link>
         </Heading>
         <p>{item.summary}</p>
-        {itemFacts(item).length > 0 && <p className="t-label text-muted">{itemFacts(item).join(" · ")}</p>}
+        <p className="t-label text-muted">{(soon ? (item.area ? [coastLabel(item.area)] : []) : itemFacts(item)).join(" · ")}</p>
         {!soon && (
           <p className="nums text-lg">
             <Price item={item} />

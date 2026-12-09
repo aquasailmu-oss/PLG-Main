@@ -68,9 +68,17 @@ test("Sky is coming soon: sub-categories, no experiences, no prices", async ({ p
   await expect(main.getByRole("link", { name: "Speak to a Planner" })).toBeVisible();
 });
 
-test("every activity shows TBC values and asks for a request", async ({ page }) => {
-  const { data } = await service().from("items").select("slug").eq("type", "activity").eq("is_published", true).not("slug", "like", "fx-%");
-  expect(data).toHaveLength(14);
+const COMING_SOON = "dolphin-watching";
+
+test("every bookable activity shows TBC values and asks for a request", async ({ page }) => {
+  const { data } = await service()
+    .from("items")
+    .select("slug")
+    .eq("type", "activity")
+    .eq("is_published", true)
+    .eq("status", "live")
+    .not("slug", "like", "fx-%");
+  expect(data).toHaveLength(13); // all but Dolphin Watching
   for (const { slug } of data!) {
     await page.goto(`/activities/${slug}`);
     const facts = page.locator("dl");
@@ -83,6 +91,83 @@ test("every activity shows TBC values and asks for a request", async ({ page }) 
     await expect(page.locator("#reserve").getByRole("checkbox", { name: "Add private transport" })).toBeVisible();
   }
 });
+
+test("every activity has a Questions section, answered from its own data", async ({ page }) => {
+  const { data } = await service().from("items").select("slug, status").eq("type", "activity").eq("is_published", true).not("slug", "like", "fx-%");
+  expect(data).toHaveLength(14);
+  for (const { slug, status } of data!) {
+    await page.goto(`/activities/${slug}`);
+    const faq = page.getByRole("region", { name: "Questions" });
+    const questions = faq.locator("summary");
+    expect(await questions.count(), slug).toBeGreaterThanOrEqual(status === "live" ? 10 : 4);
+    for (const summary of await questions.all()) {
+      await summary.click();
+      await expect(summary.locator("xpath=following-sibling::p")).not.toBeEmpty();
+    }
+    // Nothing is promised for values that were never supplied.
+    const text = await faq.innerText();
+    expect(text, slug).not.toMatch(/€/);
+    if (status === "live") {
+      expect(text, slug).toContain("The price is still to be confirmed");
+      expect(text, slug).toContain("The duration is still to be confirmed");
+      expect(text, slug).toContain("Toyota Voxy (4 to 5 passengers)");
+      expect(text, slug).toContain("Toyota Hiace 15-seater van (15 passengers)");
+    }
+  }
+});
+
+test("the FAQs follow the data: a priced activity answers with its price, and extra questions are kept", async ({ page }) => {
+  await page.goto("/activities/fx-hike");
+  const faq = page.getByRole("region", { name: "Questions" });
+  await expect(faq).toContainText("From €90 per person. Prices are in euros.");
+  await expect(faq).toContainText("You pay a 30% deposit when you book and the balance 7 days before the date.");
+  await expect(faq).toContainText("Up to 8 guests.");
+  await expect(faq).not.toContainText("The price is still to be confirmed");
+});
+
+test("package and street-food questions appear where they apply", async ({ page }) => {
+  await page.goto("/activities/private-speedboat-5-island-tour");
+  await expect(page.getByRole("region", { name: "Questions" })).toContainText("Tube Riding, Parasailing, Undersea Walk");
+  await expect(page.getByRole("region", { name: "Questions" })).not.toContainText(/saves/);
+  await page.goto("/activities/tube-riding");
+  await expect(page.getByRole("region", { name: "Questions" })).toContainText("pair it with a cruise (Private Catamaran 5 Island Tour");
+  await page.goto("/activities/guided-city-tour-port-louis");
+  await expect(page.getByRole("region", { name: "Questions" })).toContainText(
+    "The Mauritian Street Food Experience is available within this experience. Its price, and whether it is included, are still to be confirmed.",
+  );
+  await page.goto("/activities/le-pouce-mountain-hiking");
+  await expect(page.getByRole("region", { name: "Questions" })).not.toContainText(/combine|Street Food/);
+});
+
+test("Dolphin Watching is listed as coming soon: no price, no booking", async ({ page, request }) => {
+  await page.goto("/activities?category=ocean");
+  const card = page.locator("article.card", { hasText: "Dolphin Watching" });
+  await expect(card).toContainText("Coming soon");
+  await expect(card).not.toContainText(/TBC|€/); // no price
+  await expect(card.getByRole("link", { name: /Request to book|Reserve now/ })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Discover Dolphin Watching" })).toBeVisible();
+  expect(await tabs(page, "Ocean")).toContain("Beneath the Surface"); // still reachable
+
+  await page.goto(`/activities/${COMING_SOON}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dolphin Watching");
+  const panel = page.locator("#reserve");
+  await expect(panel).toContainText("coming soon and cannot be booked yet");
+  await expect(panel.locator("form")).toHaveCount(0);
+  await expect(page.locator("dl")).toContainText("BookingComing soon");
+  // Nothing to confirm yet, so the page itself marks nothing TBC (the related cards below are other activities).
+  for (const own of [page.locator("dl"), page.locator("#reserve"), page.locator("main header")]) {
+    await expect(own).not.toContainText(/TBC|€/);
+  }
+  await expect(page.getByRole("main")).not.toContainText("Details marked TBC");
+  await expect(page.getByRole("heading", { name: /^(Not included|Included)$/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Questions" })).toContainText("Can I book Dolphin Watching yet?");
+
+  // Not even a hand-made booking link works.
+  await page.goto(`/cart?item=${COMING_SOON}&date=${futureDate()}&guests=2`);
+  await expect(page.getByText("This is coming soon.")).toBeVisible();
+  expect(await (await request.get("/sitemap.xml")).text()).not.toContain(COMING_SOON);
+});
+
 
 test("a thrill can be added to a cruise; no saving is claimed while the discount is TBC", async ({ page }) => {
   await page.goto("/activities/parasailing");

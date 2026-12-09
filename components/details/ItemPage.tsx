@@ -19,6 +19,7 @@ import { formatPrice } from "@/lib/money";
 import { coastLabel, tbcFields } from "@/lib/tbc";
 import { AIRPORT_SLUG } from "@/lib/transport/config";
 import { transportConfig } from "@/lib/transport/load";
+import { activityFaqs } from "@/lib/faqs";
 import { itemPath } from "@/lib/paths";
 import type { ItemDetail } from "@/lib/types";
 
@@ -106,6 +107,21 @@ export async function ItemPage({ slug }: { slug: string }) {
   const parts = item.add_ons.filter((a) => a.price === null || a.price_unit === null);
   const mapQuery = item.location_name ? `${item.location_name}, Mauritius` : "Mauritius";
   const message = `Hello, I would like to ask about ${item.title}.`;
+  // Answered from this activity's own data; questions added in the admin follow.
+  const faqs = [
+    ...activityFaqs({
+      item,
+      mode,
+      soon,
+      parts: parts.map((p) => ({ name: p.name })),
+      pairing: bundleOptions.length
+        ? { with: "thrill", titles: bundleOptions.map((o) => o.title), saving }
+        : bundleHosts.length
+          ? { with: "cruise", titles: bundleHosts.map((o) => o.title), saving }
+          : null,
+    }),
+    ...item.faqs.map(({ question, answer }) => ({ question, answer })),
+  ];
   const panelTitle = soon ? "Coming soon" : { instant: "Reserve", request: "Request to book", enquiry: "Enquire" }[mode];
 
   return (
@@ -122,7 +138,7 @@ export async function ItemPage({ slug }: { slug: string }) {
           <p className="t-kicker">{[item.category.name, item.subcategory?.name].filter(Boolean).join(" · ")}</p>
           <h1 className="t-h1">{item.title}</h1>
           <p className="mx-auto mt-2 max-w-[60ch]">{item.summary}</p>
-          {!item.is_placeholder && tbcFields(item).length > 0 && (
+          {!soon && !item.is_placeholder && tbcFields(item).length > 0 && (
             <p className="notice mx-auto mt-4 max-w-[60ch]">Details marked TBC are still to be confirmed.</p>
           )}
           {item.is_placeholder && (
@@ -152,24 +168,30 @@ export async function ItemPage({ slug }: { slug: string }) {
         <div className="grid items-start gap-10 py-10 lg:grid-cols-[1fr_400px]">
           <div className="grid gap-8">
             <dl className="flex flex-wrap gap-x-10 gap-y-3 border-y border-rule py-4">
-              <div>
-                <dt className="t-label text-muted">Price</dt>
-                <dd className="nums">
-                  <Price item={item} />
-                </dd>
-              </div>
+              {!soon && (
+                <div>
+                  <dt className="t-label text-muted">Price</dt>
+                  <dd className="nums">
+                    <Price item={item} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="t-label text-muted">Coast</dt>
                 <dd>{item.area ? coastLabel(item.area) : "TBC"}</dd>
               </div>
-              <div>
-                <dt className="t-label text-muted">Duration</dt>
-                <dd>{item.duration ?? "TBC"}</dd>
-              </div>
-              <div>
-                <dt className="t-label text-muted">Maximum guests</dt>
-                <dd>{item.max_guests ?? "TBC"}</dd>
-              </div>
+              {!soon && (
+                <>
+                  <div>
+                    <dt className="t-label text-muted">Duration</dt>
+                    <dd>{item.duration ?? "TBC"}</dd>
+                  </div>
+                  <div>
+                    <dt className="t-label text-muted">Maximum guests</dt>
+                    <dd>{item.max_guests ?? "TBC"}</dd>
+                  </div>
+                </>
+              )}
               <div>
                 <dt className="t-label text-muted">Booking</dt>
                 <dd>
@@ -180,10 +202,12 @@ export async function ItemPage({ slug }: { slug: string }) {
               </div>
             </dl>
             <div className="max-w-[65ch] whitespace-pre-line">{item.description}</div>
-            <div className="grid gap-6 sm:grid-cols-2">
-              <List title="Included" items={item.inclusions} tbc />
-              <List title="Not included" items={item.exclusions} tbc />
-            </div>
+            {!soon && (
+              <div className="grid gap-6 sm:grid-cols-2">
+                <List title="Included" items={item.inclusions} tbc />
+                <List title="Not included" items={item.exclusions} tbc />
+              </div>
+            )}
 
             {parts.map((part) => (
               <section key={part.id} id={part.slug} aria-labelledby={`${part.slug}-h`} className="plate scroll-mt-24">
@@ -224,9 +248,11 @@ export async function ItemPage({ slug }: { slug: string }) {
             <h2 id="reserve-h" className="t-h3 text-center">
               {panelTitle}
             </h2>
-            <p className="nums mb-4 text-center">
-              <Price item={item} />
-            </p>
+            {!soon && (
+              <p className="nums mb-4 text-center">
+                <Price item={item} />
+              </p>
+            )}
             {soon ? (
               <p className="notice">This experience is coming soon and cannot be booked yet.</p>
             ) : mode === "enquiry" ? (
@@ -292,23 +318,21 @@ export async function ItemPage({ slug }: { slug: string }) {
         </div>
       </section>
 
-      {item.faqs.length > 0 && (
-        <section aria-labelledby="faq-h" className="section">
-          <div className="mx-auto max-w-[760px] px-4">
-            <h2 id="faq-h" className="t-h2 text-center">
-              Questions
-            </h2>
-            <div className="mt-6 border-t border-rule">
-              {item.faqs.map((faq) => (
-                <details key={faq.id} className="border-b border-rule py-3">
-                  <summary className="font-semibold">{faq.question}</summary>
-                  <p className="mt-2 whitespace-pre-line">{faq.answer}</p>
-                </details>
-              ))}
-            </div>
+      <section id="faq" aria-labelledby="faq-h" className="section scroll-mt-24">
+        <div className="mx-auto max-w-[760px] px-4">
+          <h2 id="faq-h" className="t-h2 text-center">
+            Questions
+          </h2>
+          <div className="mt-6 border-t border-rule">
+            {faqs.map((faq) => (
+              <details key={faq.question} className="border-b border-rule py-3">
+                <summary className="font-semibold">{faq.question}</summary>
+                <p className="mt-2 whitespace-pre-line">{faq.answer}</p>
+              </details>
+            ))}
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {related.length > 0 && (
         <section aria-labelledby="related-h" className="section-tight">
@@ -323,9 +347,7 @@ export async function ItemPage({ slug }: { slug: string }) {
 
       {/* Phones: keep Reserve within reach */}
       <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 border-t border-gold bg-paper px-4 py-2 lg:hidden">
-        <span className="nums text-base">
-          <Price item={item} />
-        </span>
+        <span className="nums text-base">{soon ? "Coming soon" : <Price item={item} />}</span>
         <a href="#reserve" className="btn btn-primary">
           {panelTitle === "Request to book" ? "Request" : panelTitle}
         </a>

@@ -72,7 +72,7 @@ with seed (slug, title, summary, description, subcategory, collection, area, loc
 insert into public.items (type, slug, title, summary, description, category_id, subcategory_id, area,
   location_name, sort_order, is_published, status)
 select 'activity', s.slug, s.title, s.summary, s.description, c.id, sub.id, s.area, s.location_name,
-  s.sort_order, true, 'live'
+  s.sort_order, true, case when s.slug = 'dolphin-watching' then 'coming_soon' else 'live' end
 from seed s
 join public.categories c on c.slug = s.collection
 join public.categories sub on sub.slug = s.subcategory
