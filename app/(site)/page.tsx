@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Art, Divider } from "@/components/art/Art";
 import { Floats } from "@/components/design/Floats";
+import { HeroSlideshow } from "@/components/design/HeroSlideshow";
 import { Seal } from "@/components/brand/Seal";
 import { ItemVisual } from "@/components/cards/ItemVisual";
 import { JsonLd } from "@/components/JsonLd";
@@ -47,9 +48,7 @@ export default async function Home() {
 
       <section className="dz-hero on-navy">
         <div className="dz-sky" aria-hidden="true" />
-        <div className="dz-isle" aria-hidden="true">
-          <Image src="/art/mauritius-outline.svg" alt="" width={900} height={600} unoptimized priority />
-        </div>
+        <HeroSlideshow />
         <div className="dz-scrim" aria-hidden="true" />
         <Floats
           items={[
