@@ -142,7 +142,6 @@ describe("helpers", () => {
     expect(bookingMode(base)).toBe("instant");
     expect(bookingMode({ ...base, request_only: true })).toBe("request");
     expect(bookingMode({ ...base, price: null })).toBe("request");
-    expect(bookingMode({ ...base, type: "vehicle" })).toBe("request");
     expect(bookingMode({ ...base, type: "stay" })).toBe("enquiry");
     expect(bookingMode({ ...base, is_placeholder: true })).toBe("instant");
     // sample content is never sold for real money

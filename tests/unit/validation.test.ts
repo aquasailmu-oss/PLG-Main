@@ -23,10 +23,14 @@ describe("selection", () => {
     ["a past date", { date: addDays(todayInMauritius(), -1) }],
     ["an impossible date", { date: "2027-02-30" }],
     ["no guests", { guests: "0" }],
-    ["transport without a pickup", { transport: "on" }],
-    ["a different drop-off left empty", { transport: "on", pickupHotel: "Hotel", otherDropoff: "on" }],
-    ["a transfer without a flight number", { airport: "arrival", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel", luggage: "2" }],
-    ["a transfer without luggage", { airport: "arrival", arrivalFlight: "XX123", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel" }],
+    ["transport without a pickup", { transport: "on", transportVehicle: "toyota-voxy" }],
+    ["transport without a vehicle", { transport: "on", pickupHotel: "Hotel" }],
+    ["transport in a third vehicle", { transport: "on", pickupHotel: "Hotel", transportVehicle: "suv" }],
+    ["a Voxy for six guests", { guests: "6", transport: "on", pickupHotel: "Hotel", transportVehicle: "toyota-voxy" }],
+    ["a different drop-off left empty", { transport: "on", pickupHotel: "Hotel", transportVehicle: "toyota-voxy", otherDropoff: "on" }],
+    ["a transfer without a flight number", { airport: "arrival", airportVehicle: "toyota-voxy", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel", luggage: "2" }],
+    ["a transfer without a vehicle", { airport: "arrival", arrivalFlight: "XX123", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel", luggage: "2" }],
+    ["a transfer without luggage", { airport: "arrival", airportVehicle: "toyota-voxy", arrivalFlight: "XX123", arrivalAt: `${soon}T10:00`, arrivalHotel: "Hotel" }],
     ["an end date before the start", { endDate: addDays(soon, -2) }],
   ])("rejects %s", (_, extra) => expect(select(extra).success).toBe(false));
 });
@@ -71,7 +75,7 @@ describe("booking details", () => {
 
 describe("airport transfer on its own", () => {
   const read = (extra: Record<string, string>) =>
-    readSelection(new URLSearchParams({ item: "airport-transfers", airportGuests: "3", luggage: "4", ...extra }));
+    readSelection(new URLSearchParams({ item: "airport-transfers", airportGuests: "3", luggage: "4", airportVehicle: "toyota-voxy", ...extra }));
   const later = addDays(soon, 7);
 
   it("takes its date and party from the transfer, and reuses the arrival hotel", () => {
@@ -86,8 +90,15 @@ describe("airport transfer on its own", () => {
     expect(result.data).toMatchObject({
       date: soon,
       guests: 3,
-      airport: { luggage: 4, arrival: { flight: "XX 123" }, departure: { place: "Grand Baie" } },
+      airport: { vehicle: "toyota-voxy", luggage: 4, arrival: { flight: "XX 123" }, departure: { place: "Grand Baie" } },
     });
+  });
+
+  it("holds a party to the vehicle's capacity", () => {
+    const fields = { airport: "arrival", arrivalFlight: "XX1", arrivalAt: `${soon}T06:00`, arrivalHotel: "Hotel" };
+    expect(read({ ...fields, airportGuests: "6" }).success).toBe(false); // too many for a Voxy
+    expect(read({ ...fields, airportGuests: "6", airportVehicle: "toyota-hiace" }).success).toBe(true);
+    expect(read({ ...fields, airportGuests: "16", airportVehicle: "toyota-hiace" }).success).toBe(false);
   });
 
   it("needs a direction, and a departure after the arrival", () => {

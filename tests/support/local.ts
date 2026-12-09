@@ -52,7 +52,6 @@ export const FIXTURES: Record<string, Fixture> = {
   "fx-charter": { title: "Fixture Charter", sub: "beneath-the-surface", price: 1140, unit: "per_group", request: true, max: 6 },
   "fx-cruise": { title: "Fixture Cruise", sub: "cruises-charters", price: 600, unit: "per_group", max: 8 },
   "fx-thrill": { title: "Fixture Thrill", sub: "thrills-on-the-water", price: 50, unit: "per_person" },
-  "fx-service": { title: "Fixture Service", sub: "services", price: 65, unit: "per_transfer" },
 };
 
 export async function ensureFixtures(slugs: string[]) {

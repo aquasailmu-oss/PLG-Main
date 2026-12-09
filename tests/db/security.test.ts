@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { anon, createBooking, ensureFixtures, futureDate, hideFixtures, itemBySlug, service } from "../support/local";
 
-const PRIVATE = ["booking_guests", "receipt_counters", "customers", "bookings", "payments", "payment_events", "enquiries", "rate_limits"];
+const PRIVATE = ["launch_signups", "booking_guests", "receipt_counters", "customers", "bookings", "payments", "payment_events", "enquiries", "rate_limits"];
 let itemId = "";
 let hiddenId = "";
 const userEmail = `intruder-${randomUUID().slice(0, 8)}@example.test`;
