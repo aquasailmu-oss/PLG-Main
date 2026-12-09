@@ -19,7 +19,7 @@ export const LEGAL: Record<string, { title: string; sections: [string, string][]
     sections: [
       [
         "What we collect",
-        "Your name, email address, phone number, hotel and the details of your booking or enquiry, so that we can arrange it. When you book, also the NIC or passport number, age and gender of the person booking, to identify them.",
+        "Your name, email address, phone number, hotel and the details of your booking or enquiry, so that we can arrange it. When you book, also the NIC or passport number, age and gender of the person booking, to identify them. If you ask to hear when stays launch, your email address, used once for that and then removed.",
       ],
       [
         "Payments",
