@@ -5,9 +5,8 @@
 -- and booking mode are TBC (NULL or an empty list): do not fill them with guesses.
 -- While the booking mode is TBC an activity is "Request to book".
 --
--- Private Guides and Concierge are still PLACEHOLDERS (is_placeholder = true):
--- labelled on the site, hidden from search engines, and never sold with live
--- PayPal keys. Airport Transfers is created by a migration. Stays are coming soon.
+-- The Airport Transfers item is created by a migration. Stays are coming soon.
+-- There are no other services, stays or vehicles.
 
 -- Activities -------------------------------------------------------------------
 
@@ -80,41 +79,3 @@ insert into public.item_add_ons (item_id, add_on_id)
 select i.id, a.id from public.items i, public.add_ons a
 where i.slug = 'guided-city-tour-port-louis' and a.slug = 'mauritian-street-food'
 on conflict do nothing;
-
--- Services (placeholders) ----------------------------------------------------------
-
-with seed (type, slug, title, summary, description, price, price_unit, duration, max_guests,
-           category, area, location_name, request_only, enquiry_only, inclusions, exclusions, sort_order) as (
-  values
-  -- Services
-  ('service', 'private-guides', 'Private Guides',
-   'Someone who knows the island, only for you.',
-   'Guides for your days on the island. Tell us what you would like to see and a planner replies with the right person and the price.',
-   150, 'per_day', 'By the day', 8, 'services', null, 'Island-wide', true, false,
-   array['Guide matched to your interests (to be confirmed)'], array['Entrance tickets', 'Meals'], 40),
-  ('service', 'concierge', 'Concierge',
-   'Tables, tickets and little surprises, arranged.',
-   'Restaurant tables, tickets, celebrations and special requests. Send us your wishes and a planner replies with a quote.',
-   null, 'per_group', null, null, 'services', null, 'Island-wide', false, true,
-   array['Planner assistance (to be confirmed)'], array['Third-party charges'], 41)
-)
-insert into public.items (type, slug, title, summary, description, price, price_unit, duration, max_guests,
-  category_id, area, location_name, request_only, enquiry_only, inclusions, exclusions, sort_order,
-  is_published, is_placeholder)
-select s.type, s.slug, s.title, s.summary, s.description, s.price::numeric, s.price_unit, s.duration,
-  s.max_guests::integer, c.id, s.area, s.location_name, s.request_only, s.enquiry_only, s.inclusions,
-  s.exclusions, s.sort_order, true, true
-from seed s join public.categories c on c.slug = s.category
-on conflict (slug) do nothing;
-
-
--- FAQs for the placeholder items only, worded so nothing reads like a promise.
-insert into public.faqs (item_id, question, answer, sort_order)
-select i.id, q.question, q.answer, q.sort_order
-from public.items i
-cross join (values
-  ('What should I bring?', 'Placeholder: the packing list for this item will be added.', 1),
-  ('What happens if the weather changes?', 'Placeholder: the weather plan will be added once confirmed.', 2),
-  ('Can I cancel?', 'Placeholder: see the cancellation page. The final terms are awaiting review.', 3)
-) as q (question, answer, sort_order)
-where i.is_placeholder and not exists (select 1 from public.faqs f where f.item_id = i.id);
