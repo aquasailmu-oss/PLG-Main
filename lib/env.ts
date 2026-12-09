@@ -6,12 +6,19 @@ export function required(name: string, value: string | undefined): string {
   return value;
 }
 
-export const siteUrl = () =>
-  (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
-    "http://localhost:3000"
-  ).replace(/\/+$/, "");
+/**
+ * The public address: NEXT_PUBLIC_SITE_URL if set, otherwise Vercel's own address
+ * (a preview's URL on previews, the production domain on production).
+ */
+export const siteUrl = () => {
+  const vercel =
+    process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "";
+  return (process.env.NEXT_PUBLIC_SITE_URL || vercel || "http://localhost:3000").replace(/\/+$/, "");
+};
 
 export const supabaseUrl = () => required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL);
 
