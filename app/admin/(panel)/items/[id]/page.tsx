@@ -56,7 +56,7 @@ export default async function EditItem({ params }: PageProps<"/admin/items/[id]"
   const faqs = [...item.faqs].sort((a, b) => a.sort_order - b.sort_order);
   const today = todayInMauritius();
   const dates = item.availability.filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-  const bookable = item.type === "activity" || item.type === "service";
+  const bookable = item.type === "activity";
 
   return (
     <div className="grid max-w-[860px] gap-8">

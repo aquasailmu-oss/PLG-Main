@@ -316,7 +316,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Native dialog (vehicle pop-up): centred on desktop, bottom sheet on phones */
+  /* Native dialog: centred on desktop, bottom sheet on phones */
   .dialog {
     width: min(640px, 100%);
     max-width: 100%;

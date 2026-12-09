@@ -67,7 +67,7 @@ export default async function AddOns() {
           </button>
         </ActionForm>
       </section>
-      <p className="t-small">Add-ons have no page of their own. Tick them on each activity or service.</p>
+      <p className="t-small">Add-ons have no page of their own. Tick them on each activity.</p>
       {list.map((addOn) => (
         <section key={addOn.id} className="plate grid gap-3" aria-label={addOn.name}>
           <AddOnForm addOn={addOn} />

@@ -15,7 +15,6 @@ const COLUMNS = [
   {
     title: "Arrange",
     links: [
-      ["Services", "/services"],
       ["Stays", "/stays"],
       ["Transport", "/transport"],
       ["Offers", "/offers"],

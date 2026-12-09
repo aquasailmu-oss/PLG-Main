@@ -8,8 +8,8 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const pages = ["", "/activities", "/services", "/stays", "/transport", "/offers", "/about", "/contact"];
-  const items = await getItems();
+  const pages = ["", "/activities", "/stays", "/transport", "/offers", "/about", "/contact"];
+  const items = await getItems("activity");
   return [
     ...pages.map((p) => ({ url: `${base}${p}` })),
     // Sample and unfinished (TBC) pages are noindex, so they are not advertised either.

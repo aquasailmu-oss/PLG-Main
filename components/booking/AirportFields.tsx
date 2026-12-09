@@ -3,11 +3,14 @@
 import { todayInMauritius } from "@/lib/dates";
 import type { TransportConfig } from "@/lib/transport/config";
 import type { AirportChoice, TransportFields } from "@/lib/transport/selection";
+import { fitsParty, vehicleById } from "@/lib/transport/fleet";
 import { PlaceFields } from "./PlaceFields";
+import { VehicleChoice } from "./VehicleChoice";
 
 export type AirportValue = Pick<
   TransportFields,
   | "airport"
+  | "airportVehicle"
   | "arrivalFlight"
   | "arrivalAt"
   | "arrivalHotel"
@@ -37,9 +40,13 @@ export function airportPreview(value: AirportValue, defaultGuests: number): Airp
       ? (leg(value.departureHotel, value.departureArea, value.departureAt, value.departureFlight) ??
         (direction === "return" ? arrival : undefined))
       : undefined;
+  const guests = Number(value.airportGuests) || defaultGuests;
+  const vehicle = vehicleById(value.airportVehicle);
   return {
     direction,
-    guests: Number(value.airportGuests) || defaultGuests,
+    // A vehicle that is too small for the party counts as not chosen yet.
+    vehicle: (vehicle && fitsParty(vehicle.id, guests) ? vehicle.id : "") as AirportChoice["vehicle"],
+    guests,
     luggage: Number(value.luggage) || 0,
     arrival,
     departure,
@@ -122,6 +129,14 @@ export function AirportFields({ config, value, defaultGuests, onChange, required
             }
           />
         </>
+      )}
+      {direction && (
+        <VehicleChoice
+          name="airportVehicle"
+          value={value.airportVehicle ?? ""}
+          guests={Number(value.airportGuests || defaultGuests) || 1}
+          onChange={(id) => onChange({ airportVehicle: id })}
+        />
       )}
       {direction && (
         <div className="grid grid-cols-2 gap-3">

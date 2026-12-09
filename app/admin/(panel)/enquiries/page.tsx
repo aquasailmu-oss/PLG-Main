@@ -18,8 +18,19 @@ async function setStatus(form: FormData) {
   revalidatePath("/admin", "layout");
 }
 
+async function removeSignup(form: FormData) {
+  "use server";
+  await requireAdmin();
+  const { error } = await db().from("launch_signups").delete().eq("id", z.uuid().parse(form.get("id")));
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin", "layout");
+}
+
 export default async function Enquiries() {
   await requireAdmin();
+  const signups = await rows<{ id: string; email: string; created_at: string }[]>(
+    db().from("launch_signups").select("*").order("created_at", { ascending: false }).limit(500),
+  );
   const list = await rows<Row[]>(
     db().from("enquiries").select("*, item:items (title)").order("status", { ascending: false }).order("created_at", { ascending: false }).limit(200),
   );
@@ -53,6 +64,22 @@ export default async function Enquiries() {
           </form>
         </article>
       ))}
+    <section className="mt-8 grid gap-2" aria-labelledby="signups-h">
+        <h2 id="signups-h" className="t-label">
+          Stays launch news ({signups.length})
+        </h2>
+        <p className="t-small">People who asked to hear when stays launch. Email them once, then remove them.</p>
+        {signups.map((s) => (
+          <form key={s.id} action={removeSignup} className="flex flex-wrap items-center gap-3 border-b border-rule py-1">
+            <input type="hidden" name="id" value={s.id} />
+            <span className="[overflow-wrap:anywhere]">{s.email}</span>
+            <span className="t-small">{formatDateTime(s.created_at)}</span>
+            <button type="submit" className="btn" aria-label={`Remove ${s.email}`}>
+              Remove
+            </button>
+          </form>
+        ))}
+      </section>
     </div>
   );
 }

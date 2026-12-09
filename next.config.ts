@@ -60,6 +60,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     // URLs from the build plan, pointed at their MVP pages.
     return [
+      // Removed pages. Services is gone; the airport transfer moved to Transport.
+      { source: "/services/airport-transfers", destination: "/transport", permanent: true },
+      { source: "/services", destination: "/", permanent: true },
+      { source: "/services/:slug", destination: "/", permanent: true },
+      { source: "/stays/:slug", destination: "/stays", permanent: true },
+      { source: "/transport/:slug", destination: "/transport", permanent: true },
       { source: "/experiences", destination: "/activities", permanent: false },
       { source: "/:collection(ocean|island|sky)", destination: "/activities?category=:collection", permanent: false },
       { source: "/:collection(ocean|island|sky)/:slug", destination: "/activities/:slug", permanent: false },

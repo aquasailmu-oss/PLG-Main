@@ -17,12 +17,8 @@ export function ItemForm({ item, categories }: { item?: Item; categories: Catego
           label="Type"
           name="type"
           defaultValue={item?.type ?? "activity"}
-          options={[
-            ["activity", "Activity"],
-            ["service", "Service"],
-            ["stay", "Stay"],
-            ["vehicle", "Vehicle"],
-          ]}
+          // New items are activities. Transfers are priced from data/transport.json and Stays are coming soon.
+          options={item && item.type !== "activity" ? [[item.type, item.type === "service" ? "Airport transfers" : "Stay"]] : [["activity", "Activity"]]}
         />
         <Select
           label="Class (must match the type)"

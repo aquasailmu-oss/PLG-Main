@@ -9,7 +9,10 @@ import { depositPlan, UNIT_LABEL } from "@/lib/pricing";
 import type { TransportConfig } from "@/lib/transport/config";
 import type { AddOn, ItemType, PackageRule, PriceUnit } from "@/lib/types";
 import { AirportFields, airportPreview, type AirportValue } from "./AirportFields";
+import { fitsParty } from "@/lib/transport/fleet";
+import type { TransportChoice } from "@/lib/transport/selection";
 import { PlaceFields } from "./PlaceFields";
+import { VehicleChoice } from "./VehicleChoice";
 
 export type PackageOption = {
   slug: string;
@@ -56,13 +59,14 @@ export function BookingPanel({
   packageRule,
 }: Props) {
   const today = todayInMauritius();
-  const ranged = item.price_unit === "per_day" || item.type === "vehicle";
+  const ranged = item.price_unit === "per_day";
   const dateRef = useRef<HTMLInputElement>(null);
   const [date, setDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [guests, setGuests] = useState(Math.min(2, item.max_guests ?? 2));
   const [chosen, setChosen] = useState<string[]>([]);
   const [withTransport, setWithTransport] = useState(false);
+  const [vehicleId, setVehicleId] = useState("");
   const [pickup, setPickup] = useState({ place: "", area: "" });
   const [otherDropoff, setOtherDropoff] = useState(false);
   const [dropoff, setDropoff] = useState({ place: "", area: "" });
@@ -94,7 +98,12 @@ export function BookingPanel({
     // No transport price is shown until the pickup is set.
     transport:
       withTransport && pickup.place.trim().length >= 2
-        ? { pickup, dropoff: otherDropoff && dropoff.place.trim().length >= 2 ? dropoff : undefined }
+        ? {
+            pickup,
+            dropoff: otherDropoff && dropoff.place.trim().length >= 2 ? dropoff : undefined,
+            // A vehicle that is too small for the party counts as not chosen yet.
+            vehicle: (fitsParty(vehicleId, guests || 1) ? vehicleId : "") as TransportChoice["vehicle"],
+          }
         : null,
     airport,
   });
@@ -249,6 +258,7 @@ export function BookingPanel({
                 {...pickup}
                 onChange={(patch) => setPickup((p) => ({ ...p, ...patch }))}
               />
+              <VehicleChoice name="transportVehicle" value={vehicleId} guests={guests || 1} onChange={setVehicleId} />
               <label className="check">
                 <input
                   type="checkbox"

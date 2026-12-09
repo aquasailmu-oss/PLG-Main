@@ -1,30 +1,31 @@
 import type { Metadata } from "next";
-import { CardGrid } from "@/components/cards/ItemCardView";
+import { Art } from "@/components/art/Art";
+import { LaunchForm } from "@/components/booking/LaunchForm";
 import { PageHero } from "@/components/layout/PageHero";
 import { PlannerButton } from "@/components/PlannerButton";
-import { getCategories, getItems } from "@/lib/data";
 
-export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Stays",
   description: "Stays from PrimaLuxGo are coming soon.",
   alternates: { canonical: "/stays" },
 };
 
-export default async function Stays() {
-  const soon = (await getCategories()).find((c) => c.slug === "stays")?.status === "coming_soon";
+/** Stays are coming soon: no listings, prices, filters or booking. */
+export default function Stays() {
   return (
     <>
-      <PageHero kicker="Stays" title={soon ? "Coming soon" : "Where you stay"} />
-      <div className="wrap pb-16">
-        {soon ? (
-          <div className="grid justify-items-center gap-4 text-center">
-            <p>Stays are coming soon.</p>
-            <PlannerButton message="Hello, please tell me when stays are available." className="btn btn-primary" />
-          </div>
-        ) : (
-          <CardGrid items={await getItems("stay")} />
-        )}
+      <PageHero kicker="Stays" title="Coming soon" intro="Stays are coming soon." />
+      <div className="mx-auto grid max-w-[560px] justify-items-center gap-8 px-4 pb-16 text-center">
+        <div className="w-full max-w-[220px]">
+          <Art name="archIsland" />
+        </div>
+        <section aria-labelledby="launch-h" className="plate grid w-full gap-3 text-left">
+          <h2 id="launch-h" className="t-h3 text-center">
+            Hear when we launch
+          </h2>
+          <LaunchForm />
+        </section>
+        <PlannerButton message="Hello, please tell me when stays are available." />
       </div>
     </>
   );

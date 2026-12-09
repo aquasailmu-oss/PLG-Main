@@ -21,9 +21,8 @@ export default async function Home() {
   const [categories, items, offers] = await Promise.all([getCategories(), getItems(), getOffers()]);
   const collections = categories.filter((c) => c.kind === "collection");
   const moments = categories.filter((c) => c.kind === "moment" && items.some((i) => i.moments.includes(c.slug)));
-  // Every gallery picture links to its activity or stay (plan 1.1).
-  const gallery = items.filter((i) => i.type === "activity" || i.type === "stay").slice(0, 9);
-  const services = items.filter((i) => i.type === "service");
+  // Every gallery picture links to its activity (plan 1.1).
+  const gallery = items.filter((i) => i.type === "activity").slice(0, 9);
 
   return (
     <>
@@ -57,7 +56,7 @@ export default async function Home() {
       <section aria-label="How it works" className="bg-sand">
         <ol className="wrap grid list-none gap-6 py-8 text-center sm:grid-cols-3">
           {[
-            ["Choose", "Pick an experience or a service."],
+            ["Choose", "Pick an experience, and add transport if you like."],
             ["Personalise", "Choose your date and your number of guests."],
             ["Relax", "Pay securely, or let a planner confirm first."],
           ].map(([title, line]) => (
@@ -158,7 +157,6 @@ export default async function Home() {
             {[
               { href: "/stays", label: "Stays" },
               { href: "/transport", label: "Transport" },
-              ...services.map((s) => ({ href: itemPath(s), label: s.title })),
             ].map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="btn">

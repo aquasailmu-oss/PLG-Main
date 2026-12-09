@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -19,7 +18,6 @@ type Detail = Booking & {
   item: { title: string; type: string };
   bundled: { title: string } | null;
   payments: Payment[];
-  parent: { id: string; reference: string } | null;
 };
 
 export default async function BookingDetail({ params }: PageProps<"/admin/bookings/[id]">) {
@@ -30,15 +28,12 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
     db()
       .from("bookings")
       .select(
-        "*, item:items!bookings_item_id_fkey (title, type), bundled:items!bookings_package_item_id_fkey (title), payments (*), parent:parent_booking_id (id, reference)",
+        "*, item:items!bookings_item_id_fkey (title, type), bundled:items!bookings_package_item_id_fkey (title), payments (*)",
       )
       .eq("id", id)
       .maybeSingle(),
   );
   if (!booking) notFound();
-  const children = await rows<{ id: string; reference: string; status: string }[]>(
-    db().from("bookings").select("id, reference, status").eq("parent_booking_id", id),
-  );
 
   const guest = await rows<LeadGuest | null>(db().from("booking_guests").select("*").eq("booking_id", id).maybeSingle());
 
@@ -87,24 +82,6 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
         <h1 className="t-h2">{booking.reference}</h1>
         <Status value={booking.status} />
       </header>
-      {booking.parent && (
-        <p>
-          Vehicle add-on for{" "}
-          <Link className="link" href={`/admin/bookings/${booking.parent.id}`}>
-            {booking.parent.reference}
-          </Link>
-        </p>
-      )}
-      {children.map((c) => (
-        <p key={c.id} className="notice">
-          Vehicle request:{" "}
-          <Link className="link" href={`/admin/bookings/${c.id}`}>
-            {c.reference}
-          </Link>{" "}
-          ({c.status.replace(/_/g, " ")})
-        </p>
-      ))}
-
       <dl className="plate grid gap-x-8 sm:grid-cols-2">
         {info.map(([label, value], i) => (
           <div key={`${label}-${i}`} className="flex justify-between gap-3 border-b border-rule py-1">

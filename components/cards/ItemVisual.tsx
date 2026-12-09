@@ -8,7 +8,6 @@ function artFor(item: ItemCard): ArtName {
   if (/catamaran|cruise/.test(item.slug)) return item.slug.includes("sunset") ? "sunset" : "catamaran";
   if (/snorkel/.test(item.slug)) return "snorkel";
   if (/hik/.test(item.slug)) return "hike";
-  if (item.type === "vehicle" || /chauffeur/.test(item.slug)) return "chauffeur";
   if (item.category.slug === "ocean") return "archOcean";
   if (item.category.slug === "sky") return "archSky";
   return "archIsland";

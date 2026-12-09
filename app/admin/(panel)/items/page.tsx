@@ -11,9 +11,8 @@ type Row = Item & { category: Category };
 
 const GROUPS: [ItemType, string][] = [
   ["activity", "Activities"],
-  ["service", "Services"],
+  ["service", "Airport transfers"],
   ["stay", "Stays"],
-  ["vehicle", "Vehicles"],
 ];
 
 export default async function Items() {

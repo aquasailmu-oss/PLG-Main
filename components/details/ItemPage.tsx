@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MauritiusMap } from "@/components/art/MauritiusMap";
-import { AirportPanel } from "@/components/booking/AirportPanel";
 import { BookingPanel } from "@/components/booking/BookingPanel";
 import { EnquiryForm } from "@/components/booking/EnquiryForm";
 import { CardGrid, comingSoon } from "@/components/cards/ItemCardView";
@@ -20,18 +19,11 @@ import { formatPrice } from "@/lib/money";
 import { coastLabel, tbcFields } from "@/lib/tbc";
 import { AIRPORT_SLUG } from "@/lib/transport/config";
 import { transportConfig } from "@/lib/transport/load";
-import { itemPath, SECTION_PATH } from "@/lib/paths";
-import type { ItemDetail, ItemType } from "@/lib/types";
+import { itemPath } from "@/lib/paths";
+import type { ItemDetail } from "@/lib/types";
 
-const SECTION_NAME: Record<ItemType, string> = {
-  activity: "Activities",
-  service: "Services",
-  stay: "Stays",
-  vehicle: "Transport",
-};
-
-export async function itemMetadata(type: ItemType, slug: string): Promise<Metadata> {
-  const item = await getItem(type, slug);
+export async function itemMetadata(slug: string): Promise<Metadata> {
+  const item = await getItem("activity", slug);
   if (!item) return { title: "Not found" };
   const path = itemPath(item);
   const description = item.summary || item.description.slice(0, 160);
@@ -59,12 +51,12 @@ function structuredData(item: ItemDetail): Record<string, unknown> {
       : {};
   return {
     "@context": "https://schema.org",
-    "@type": item.type === "activity" ? "TouristTrip" : "Product",
+    "@type": "TouristTrip",
     name: item.title,
     description: item.description || item.summary,
     url,
     ...(item.images.length ? { image: item.images.map((i) => imageUrl(i.path)) } : {}),
-    ...(item.type === "activity" ? { provider: { "@type": "Organization", name: "PrimaLuxGo" } } : { brand: "PrimaLuxGo" }),
+    provider: { "@type": "Organization", name: "PrimaLuxGo" },
     ...offer,
   };
 }
@@ -83,20 +75,18 @@ function List({ title, items, tbc }: { title: string; items: string[]; tbc: bool
   );
 }
 
-export async function ItemPage({ type, slug }: { type: ItemType; slug: string }) {
-  const item = await getItem(type, slug);
+/** The details page of an activity. */
+export async function ItemPage({ slug }: { slug: string }) {
+  const item = await getItem("activity", slug);
   if (!item) notFound();
 
   const mode = bookingMode(item, livePayments());
   const soon = comingSoon(item);
   const [siblings, rule, airportService] = await Promise.all([
-    getItems(type),
-    type === "activity" ? getPackageRule() : null,
-    type === "activity" ? getItem("service", AIRPORT_SLUG) : null,
+    getItems("activity"),
+    getPackageRule(),
+    getItem("service", AIRPORT_SLUG),
   ]);
-  const isAirport = item.slug === AIRPORT_SLUG;
-  // Facts that have not been supplied are shown as TBC for these.
-  const showTbc = type === "activity" || isAirport;
   const related = siblings
     .filter((s) => s.id !== item.id && s.category_id === item.category_id)
     .sort((a, b) => Number(b.subcategory_id === item.subcategory_id) - Number(a.subcategory_id === item.subcategory_id))
@@ -112,7 +102,6 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
         ? `${rule.discount_value}%`
         : formatPrice(rule.discount_value)
       : null; // TBC: no saving is claimed
-  const isActivity = type === "activity";
   // Add-ons with no price yet cannot be ticked; they are described on the page instead.
   const parts = item.add_ons.filter((a) => a.price === null || a.price_unit === null);
   const mapQuery = item.location_name ? `${item.location_name}, Mauritius` : "Mauritius";
@@ -124,8 +113,8 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
       <JsonLd data={structuredData(item)} />
       <div className="wrap pt-6">
         <nav aria-label="Breadcrumb" className="t-small">
-          <Link href={SECTION_PATH[type]} className="link">
-            {SECTION_NAME[type]}
+          <Link href="/activities" className="link">
+            Activities
           </Link>{" "}
           / {item.title}
         </nav>
@@ -169,22 +158,18 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
                   <Price item={item} />
                 </dd>
               </div>
-              {isActivity && (
-                <div>
-                  <dt className="t-label text-muted">Coast</dt>
-                  <dd>{item.area ? coastLabel(item.area) : "TBC"}</dd>
-                </div>
-              )}
+              <div>
+                <dt className="t-label text-muted">Coast</dt>
+                <dd>{item.area ? coastLabel(item.area) : "TBC"}</dd>
+              </div>
               <div>
                 <dt className="t-label text-muted">Duration</dt>
-                <dd>{item.duration ?? (showTbc ? "TBC" : "To be arranged")}</dd>
+                <dd>{item.duration ?? "TBC"}</dd>
               </div>
-              {(showTbc || item.max_guests) && (
-                <div>
-                  <dt className="t-label text-muted">Maximum guests</dt>
-                  <dd>{item.max_guests ?? "TBC"}</dd>
-                </div>
-              )}
+              <div>
+                <dt className="t-label text-muted">Maximum guests</dt>
+                <dd>{item.max_guests ?? "TBC"}</dd>
+              </div>
               <div>
                 <dt className="t-label text-muted">Booking</dt>
                 <dd>
@@ -196,8 +181,8 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
             </dl>
             <div className="max-w-[65ch] whitespace-pre-line">{item.description}</div>
             <div className="grid gap-6 sm:grid-cols-2">
-              <List title="Included" items={item.inclusions} tbc={showTbc} />
-              <List title="Not included" items={item.exclusions} tbc={showTbc} />
+              <List title="Included" items={item.inclusions} tbc />
+              <List title="Not included" items={item.exclusions} tbc />
             </div>
 
             {parts.map((part) => (
@@ -244,8 +229,6 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
             </p>
             {soon ? (
               <p className="notice">This experience is coming soon and cannot be booked yet.</p>
-            ) : isAirport && mode !== "enquiry" ? (
-              <AirportPanel slug={item.slug} config={transportConfig()} instant={mode === "instant"} />
             ) : mode === "enquiry" ? (
               <EnquiryForm itemSlug={item.slug} withDates submitLabel="Send enquiry" />
             ) : (
@@ -270,7 +253,7 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
                 }))}
                 packageRule={rule}
                 blackouts={item.blackouts}
-                transport={isActivity ? transportConfig() : undefined}
+                transport={transportConfig()}
                 airport={airportService ? { instant: bookingMode(airportService, livePayments()) === "instant" } : null}
               />
             )}
@@ -291,7 +274,7 @@ export async function ItemPage({ type, slug }: { type: ItemType; slug: string })
               Where
             </h2>
             <p className="mt-2">
-              {item.location_name ?? (item.area ? coastLabel(item.area) : type === "activity" ? "Location TBC" : "Mauritius")}
+              {item.location_name ?? (item.area ? coastLabel(item.area) : "Location TBC")}
             </p>
             <p className="t-small mt-1">The chart is simplified and not for navigation.</p>
             <a

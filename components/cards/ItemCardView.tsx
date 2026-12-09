@@ -9,33 +9,20 @@ import { ItemVisual } from "./ItemVisual";
 
 export function itemFacts(item: ItemCard): string[] {
   // Experiences always state all three, so that a missing one reads as TBC.
-  if (item.type === "activity") {
-    return [
-      coastLabel(item.area),
-      item.duration ?? "Duration TBC",
-      item.max_guests ? `Up to ${item.max_guests} guests` : "Guests TBC",
-    ];
-  }
-  const facts: string[] = [];
-  if (item.duration) facts.push(item.duration);
-  if (item.max_guests) facts.push(`Up to ${item.max_guests} guests`);
-  return facts;
+  return [
+    coastLabel(item.area),
+    item.duration ?? "Duration TBC",
+    item.max_guests ? `Up to ${item.max_guests} guests` : "Guests TBC",
+  ];
 }
 
 export const comingSoon = (item: ItemCard) => item.status === "coming_soon" || item.category.status === "coming_soon";
 
 function action(item: ItemCard): { label: string; href: string; note?: string } {
-  const path = itemPath(item);
-  const reserve = `${path}?book=1#reserve`;
-  if (item.type === "stay") return { label: "Enquire", href: reserve };
-  if (item.type === "vehicle") return { label: "Choose vehicle", href: reserve };
   const mode = bookingMode(item, livePayments());
-  if (item.type === "service") {
-    return { label: { instant: "Book", request: "Request", enquiry: "Enquire" }[mode], href: reserve };
-  }
   return {
     label: MODE_LABEL[mode],
-    href: reserve,
+    href: `${itemPath(item)}?book=1#reserve`,
     note: mode === "request" ? "Confirmed by a planner" : undefined,
   };
 }
@@ -45,10 +32,7 @@ export function ItemCardView({ item, headingLevel = 2 }: { item: ItemCard; headi
   const { label, href: actionHref, note } = action(item);
   const soon = comingSoon(item);
   const Heading = headingLevel === 2 ? "h2" : "h3";
-  const kicker =
-    item.type === "activity"
-      ? [item.category.name, item.subcategory?.name].filter(Boolean).join(" · ")
-      : (item.location_name ?? item.category.name);
+  const kicker = [item.category.name, item.subcategory?.name].filter(Boolean).join(" · ");
   return (
     <article className="card">
       {/* The title link below is the keyboard route; this one is for pointers. */}
