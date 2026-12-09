@@ -16,6 +16,9 @@ const ISLAND = [
   "Horse Racing Experience at Champ de Mars",
   "Le Pouce Mountain Hiking",
   "Pieter Both Hiking",
+  "Minissy Waterfall",
+  "Alexander Waterfall",
+  "Le Morne Brabant Mountain Climbing",
 ];
 
 /** Card titles, leaving out the test fixtures. */
@@ -67,7 +70,7 @@ test("Sky is coming soon: sub-categories, no experiences, no prices", async ({ p
 
 test("every activity shows TBC values and asks for a request", async ({ page }) => {
   const { data } = await service().from("items").select("slug").eq("type", "activity").eq("is_published", true).not("slug", "like", "fx-%");
-  expect(data).toHaveLength(11);
+  expect(data).toHaveLength(14);
   for (const { slug } of data!) {
     await page.goto(`/activities/${slug}`);
     const facts = page.locator("dl");

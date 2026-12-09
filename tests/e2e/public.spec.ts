@@ -45,7 +45,7 @@ for (const path of PAGES) {
 test("every activity has a details page and a card; the only other item is the airport transfer", async ({ page, request }) => {
   const { data } = await service().from("items").select("slug, type").eq("is_published", true).not("slug", "like", "fx-%");
   const activities = data!.filter((i) => i.type === "activity");
-  expect(activities).toHaveLength(11);
+  expect(activities).toHaveLength(14);
   expect(data!.filter((i) => i.type !== "activity").map((i) => i.slug)).toEqual(["airport-transfers"]);
   await page.goto("/activities");
   for (const item of activities) {

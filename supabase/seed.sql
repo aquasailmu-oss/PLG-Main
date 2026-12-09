@@ -55,7 +55,19 @@ with seed (slug, title, summary, description, subcategory, collection, area, loc
   ('pieter-both-hiking', 'Pieter Both Hiking',
    'A hike on Pieter Both.',
    'Take to the trail for a hike on Pieter Both.',
-   'nature-adventure', 'island', null, 'Pieter Both', 20)
+   'nature-adventure', 'island', null, 'Pieter Both', 20),
+  ('minissy-waterfall', 'Minissy Waterfall',
+   'A visit to Minissy Waterfall.',
+   'Visit Minissy Waterfall.',
+   'nature-adventure', 'island', null, 'Minissy Waterfall', 21),
+  ('alexander-waterfall', 'Alexander Waterfall',
+   'A visit to Alexander Waterfall.',
+   'Visit Alexander Waterfall.',
+   'nature-adventure', 'island', null, 'Alexander Waterfall', 22),
+  ('le-morne-brabant-mountain-climbing', 'Le Morne Brabant Mountain Climbing',
+   'A climb of Le Morne Brabant.',
+   'Climb Le Morne Brabant mountain.',
+   'nature-adventure', 'island', null, 'Le Morne Brabant', 23)
 )
 insert into public.items (type, slug, title, summary, description, category_id, subcategory_id, area,
   location_name, sort_order, is_published, status)

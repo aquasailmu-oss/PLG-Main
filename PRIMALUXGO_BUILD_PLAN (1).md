@@ -13,7 +13,7 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 
 | Topic | Now |
 |---|---|
-| **Activities** | Exactly these 11 and nothing else. **Ocean:** Cruises and Charters (Private Catamaran 5 Island Tour, Private Cataspeed 5 Island Tour, Private Speedboat 5 Island Tour), Thrills on the Water (Tube Riding, Parasailing, Undersea Walk), Beneath the Surface (Dolphin Watching). **Island:** Private Journeys (Guided City Tour, Port Louis; Horse Racing Experience at Champ de Mars), Nature and Adventure (Le Pouce Mountain Hiking, Pieter Both Hiking), Taste of Mauritius (the Mauritian Street Food Experience, which is part of the Guided City Tour and has no page of its own). Section 17.1 lists them with their coasts |
+| **Activities** | Exactly these 14 and nothing else. **Ocean:** Cruises and Charters (Private Catamaran 5 Island Tour, Private Cataspeed 5 Island Tour, Private Speedboat 5 Island Tour), Thrills on the Water (Tube Riding, Parasailing, Undersea Walk), Beneath the Surface (Dolphin Watching). **Island:** Private Journeys (Guided City Tour, Port Louis; Horse Racing Experience at Champ de Mars), Nature and Adventure (Le Pouce Mountain Hiking, Pieter Both Hiking, Minissy Waterfall, Alexander Waterfall, Le Morne Brabant Mountain Climbing), Taste of Mauritius (the Mauritian Street Food Experience, which is part of the Guided City Tour and has no page of its own). Section 17.1 lists them with their coasts |
 | **Values not supplied** | Price, per person or per group, duration, maximum guests, included, not included and booking mode are **TBC** and shown as TBC. An activity with an unset booking mode is "Request to book". Never fill a TBC with a guess |
 | **Sky** | **Coming soon.** Its sub-categories (Helicopter, Adrenaline, Also from the air) are shown with no activities and no prices, and a link to ask a planner. A sub-category with no live activity is hidden in Ocean and Island |
 | **Package** | A Cruises and Charters activity can be booked with one Thrills on the Water activity as one order. The discount is one value in one place (Admin, Add-ons), TBC until supplied. No saving is shown while it is TBC |
@@ -94,7 +94,7 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 | Class | Examples | Page | Watch video | How a guest acts and pays |
 |---|---|---|---|---|
 | **Ocean** activities | The seven in 17.1 | `/activities?category=ocean` and `/activities/[slug]` | Yes | **Reserve now**, then pay a deposit or in full on our checkout (`instant`), or **Request to book** and pay after a planner confirms (`request`). Request until the booking mode is set |
-| **Island** activities | The four in 17.1, with the street food experience inside the city tour | `/activities?category=island` and `/activities/[slug]` | Yes | Same as Ocean |
+| **Island** activities | The seven in 17.1, with the street food experience inside the city tour | `/activities?category=island` and `/activities/[slug]` | Yes | Same as Ocean |
 | **Sky** | None yet | `/activities?category=sky` | No | **Coming soon**; ask a planner |
 | **Signature Moments** | Romance, Family, Celebrations, Adventure | `/activities?moment=[occasion]` | Not needed | A themed filter, hidden until activities are assigned to an occasion |
 | **Stays** | None | `/stays` | No | **Coming soon**; optional launch sign-up |
@@ -1884,7 +1884,7 @@ Each phase ends with something that can be shown and tested. Check the boxes in 
 
 ## 17. Seed content
 
-The seed is `supabase/seed.sql`: the 11 activities of 17.1 and the street food add-on. Every unsupplied value is TBC (empty), never a guess. The airport transfer record is created by a migration. There are no sample services, stays or vehicles.
+The seed is `supabase/seed.sql`: the 14 activities of 17.1 and the street food add-on. Every unsupplied value is TBC (empty), never a guess. The airport transfer record is created by a migration. There are no sample services, stays or vehicles.
 
 ### 17.1 Launch content
 
@@ -1903,6 +1903,9 @@ Exactly these activities, with the coast where one was supplied. Price, per pers
 | | | Horse Racing Experience at Champ de Mars | TBC |
 | | Nature and Adventure | Le Pouce Mountain Hiking | TBC |
 | | | Pieter Both Hiking | TBC |
+| | | Minissy Waterfall | TBC |
+| | | Alexander Waterfall | TBC |
+| | | Le Morne Brabant Mountain Climbing | TBC |
 | | Taste of Mauritius | Mauritian Street Food Experience (part of the Guided City Tour; whether it is included or extra, and its price, are TBC) | |
 | **Sky** | Helicopter, Adrenaline, Also from the air | None yet: coming soon | |
 
@@ -1925,7 +1928,7 @@ Do not block on these. Use the default, log it in `docs/decisions.md`, and flag 
 | Booking engine (hosted tour-booking service) vs the custom request layer | Score candidates on API, deposits, request-to-book, supplier availability, French, payment gateway fit | Custom request layer (13.2) |
 | Developer or agency | Choose, or ask for a brief | This document is the brief |
 | Web budget for the first version | State a range so Phases 1 and 2 can be sized | None |
-| Which activities launch | Supplied: the 11 in 17.1 | Those 11 |
+| Which activities launch | Supplied: the 14 in 17.1 | Those 14 |
 | **YouTube link for every activity** | Upload the films to the PrimaLuxGo YouTube channel, allow embedding, add captions, send one link per activity | Watch section hidden (`video.pending`) until a link exists; embeds use the privacy domain and load only after play |
 | Which things can be paid online | Confirm 13.3: an activity is paid on the site once its booking mode is instant and it has a price; any order with an unpriced line is a request | Request until the owner sets it |
 | Deposit rule | Confirm 30 percent at booking and the balance 7 days before | 30 percent and 7 days, per-experience override |

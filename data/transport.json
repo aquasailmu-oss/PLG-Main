@@ -130,6 +130,18 @@
     "pieter-both-hiking": {
       "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
       "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+    },
+    "minissy-waterfall": {
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+    },
+    "alexander-waterfall": {
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
+    },
+    "le-morne-brabant-mountain-climbing": {
+      "toyota-voxy": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null },
+      "toyota-hiace": { "north": null, "north-west": null, "west": null, "south-west": null, "south": null, "south-east": null, "east": null, "central": null }
     }
   },
   "airport": {

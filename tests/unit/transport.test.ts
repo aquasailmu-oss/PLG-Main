@@ -17,6 +17,9 @@ const ACTIVITIES = [
   "horse-racing-champ-de-mars",
   "le-pouce-mountain-hiking",
   "pieter-both-hiking",
+  "minissy-waterfall",
+  "alexander-waterfall",
+  "le-morne-brabant-mountain-climbing",
 ];
 
 const VOXY = "toyota-voxy" as const;
