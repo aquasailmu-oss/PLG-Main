@@ -1,0 +1,143 @@
+/* Design layer ported from the mockup (index.html). Visual only: no layout logic, no data. */
+
+/* engraved line classes for the shared symbols, floats and sun (the plates use the same names under .art) */
+.l { fill: none; stroke: var(--abyss); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.t { fill: none; stroke: var(--abyss); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
+.g { fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.r { fill: none; stroke: var(--reef); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.fi { fill: var(--abyss); stroke: var(--abyss); stroke-width: 1; stroke-linejoin: round; }
+.fg { fill: var(--gold); stroke: var(--gold-ink); stroke-width: 1; stroke-linejoin: round; }
+.fp { fill: var(--paper); stroke: var(--abyss); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.fs { fill: var(--glass); stroke: var(--abyss); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.fd { fill: var(--sand); stroke: var(--abyss); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.dz-disc .l, .dz-disc .t, .dz-disc .g, .dz-disc .fp, .dz-disc .fg { stroke-linecap: round; stroke-linejoin: round; }
+.dz-disc .l { fill: none; stroke: var(--abyss); stroke-width: 1.4; }
+.dz-disc .t { fill: none; stroke: var(--abyss); stroke-width: 0.8; }
+.dz-disc .g { fill: none; stroke: var(--gold); stroke-width: 1.4; }
+.dz-disc .fp { fill: var(--paper); stroke: var(--abyss); stroke-width: 1.4; }
+.dz-disc .fg { fill: var(--gold); stroke: var(--gold-ink); stroke-width: 1; }
+.rev .fp { fill: var(--cream); stroke: var(--abyss); }
+
+/* page: a sheet of cream paper that warms toward evening */
+body { background: linear-gradient(180deg, #f5e6d8 0, #f7f1e6 900px) var(--cream); }
+
+/* the sun that travels dawn to dusk */
+.sunpath { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.sun { position: absolute; left: 0; top: 0; width: min(30vw, 230px); aspect-ratio: 1; will-change: transform; opacity: 0; }
+.sun svg { width: 100%; height: 100%; }
+.sun .rays { transform-origin: 50% 50%; animation: dz-spin 90s linear infinite; }
+@keyframes dz-spin { to { transform: rotate(360deg); } }
+#main, footer { position: relative; z-index: 1; }
+
+/* floating illustrations */
+.floats { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: visible; }
+.fl { position: absolute; will-change: transform; }
+.fl > div { animation: dz-drift var(--dur, 14s) ease-in-out var(--del, 0s) infinite alternate; }
+.fl svg { width: 100%; height: auto; overflow: visible; }
+@keyframes dz-drift {
+  0% { transform: translate(0, 0) rotate(var(--r0, -2deg)); }
+  50% { transform: translate(var(--dx, 14px), calc(var(--dy, 18px) * -1)) rotate(0deg); }
+  100% { transform: translate(calc(var(--dx, 14px) * -0.6), var(--dy, 18px)) rotate(var(--r1, 3deg)); }
+}
+.wing { animation: dz-wing 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 100% 100%; }
+@keyframes dz-wing { from { transform: rotate(10deg); } to { transform: rotate(-70deg); } }
+.tail { animation: dz-tail 1.8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 100% 0; }
+@keyframes dz-tail { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+.fl-ship use { animation: dz-bob 4s ease-in-out infinite alternate; }
+@keyframes dz-bob { from { transform: translateY(2px); } to { transform: translateY(-3px); } }
+@media (max-width: 899px) { .fl.dk { display: none; } }
+.dz-band { position: relative; }
+.dz-band > .wrap, .dz-band > .z { position: relative; z-index: 1; }
+
+/* hero: dawn sky with the island line-work, fading into the cream page */
+.dz-hero { position: relative; overflow: hidden; text-align: center; color: var(--cream); background: #0a1f2b; }
+.dz-hero .dz-sky { position: absolute; inset: 0; background:
+  radial-gradient(60% 50% at 50% 42%, rgba(200, 162, 91, 0.32), rgba(200, 162, 91, 0) 70%),
+  linear-gradient(180deg, #0a1f2b 0, #0e5a6e 55%, #5cc3c0 100%); }
+.dz-hero .dz-isle { position: absolute; left: 50%; bottom: 14%; width: min(88%, 900px); transform: translateX(-50%); opacity: 0.55; }
+.dz-hero .dz-isle img { width: 100%; height: auto; filter: invert(1) sepia(0.4) saturate(0.6); opacity: 0.55; }
+.dz-hero .dz-scrim { position: absolute; inset: 0; background:
+  radial-gradient(70% 60% at 50% 45%, rgba(10, 31, 43, 0.5), rgba(10, 31, 43, 0.18) 70%),
+  linear-gradient(180deg, rgba(10, 31, 43, 0.35) 0, rgba(10, 31, 43, 0) 35%, rgba(245, 230, 216, 0) 72%, rgba(245, 230, 216, 0.55) 86%, rgba(245, 230, 216, 0.9) 94%, #f5e6d8 100%); }
+.dz-hero .dz-copy { position: relative; z-index: 1; padding-block: clamp(96px, 14vw, 170px) clamp(120px, 14vw, 180px); }
+.dz-hero .t-hero { color: var(--cream); text-shadow: 0 2px 30px rgba(10, 31, 43, 0.35); }
+.dz-hero .t-kicker { color: #ebd7a8; text-shadow: 0 1px 10px rgba(10, 31, 43, 0.6); }
+.dz-hero p { text-shadow: 0 1px 14px rgba(10, 31, 43, 0.5); }
+.dz-hero :focus-visible { outline-color: var(--lagoon); }
+.dz-hero .btn-primary { background: var(--gold); border-color: var(--gold); color: var(--abyss); }
+.dz-hero .btn-primary:hover { background: var(--cream); border-color: var(--cream); color: var(--abyss); }
+.dz-hero .btn:not(.btn-primary) { border-color: var(--cream); color: var(--cream); }
+.dz-hero .btn:not(.btn-primary):hover { background: var(--cream); color: var(--abyss); }
+.dz-hero .rev .fp { fill: var(--cream); stroke: var(--abyss); }
+
+/* ribbon of script words under the hero */
+.ribbon { overflow: hidden; border-block: 1px solid var(--rule); padding-block: 18px; position: relative; z-index: 1;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.ribbon-track { display: flex; width: max-content; animation: dz-ribbon 60s linear infinite; }
+.ribbon span { font: 400 1.9rem/1 var(--script); color: var(--reef); padding-inline: 28px; white-space: nowrap; display: flex; align-items: center; gap: 56px; }
+.ribbon span::after { content: ""; width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--gold); }
+@keyframes dz-ribbon { to { transform: translateX(-50%); } }
+
+/* how it works: a gold route draws between three discs */
+.dz-steps { position: relative; }
+.dz-route { position: absolute; left: 0; right: 0; top: 44px; height: 40px; display: none; }
+@media (min-width: 640px) { .dz-route { display: block; } }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.is-in .draw, .draw-box.is-in .draw { animation: dz-draw 3.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; }
+@keyframes dz-draw { to { stroke-dashoffset: 0; } }
+.dz-disc { width: 92px; height: 92px; border-radius: 50%; background: var(--paper); border: 1px solid var(--rule); display: grid; place-items: center; position: relative; margin-inline: auto;
+  transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), border-color 0.4s; }
+.dz-disc::after { content: ""; position: absolute; inset: 6px; border: 1px solid var(--gold); border-radius: 50%; opacity: 0.6; }
+li:hover > .dz-disc { transform: translateY(-6px) rotate(-6deg); border-color: var(--gold); }
+.dz-disc svg { width: 54px; }
+
+/* arch doors: the plates animate and tilt */
+.door { perspective: 900px; }
+.door .plate-arch { transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.door .a-sun, .door .a-boat, .door .a-waves, .door .a-cloud, .door .a-glider, .door .a-palm { transform-box: fill-box; transition: transform 1.2s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.door .a-boat { animation: dz-abob 3.2s ease-in-out infinite alternate; }
+@keyframes dz-abob { from { transform: translateY(1px) rotate(-1.5deg); } to { transform: translateY(-2px) rotate(1.5deg); } }
+.door .a-waves { animation: dz-awave 6s linear infinite; }
+@keyframes dz-awave { to { transform: translateX(-20px); } }
+.door .a-cloud { animation: dz-acloud 9s ease-in-out infinite alternate; }
+.door .a-cloud.b { animation-duration: 13s; animation-direction: alternate-reverse; }
+@keyframes dz-acloud { to { transform: translateX(14px); } }
+.door .a-glider { transform-origin: 50% 0; animation: dz-aglide 4s ease-in-out infinite alternate; }
+@keyframes dz-aglide { from { transform: rotate(-5deg) translateY(2px); } to { transform: rotate(5deg) translateY(-4px); } }
+.door .a-palm { transform-origin: 50% 100%; animation: dz-apalm 5s ease-in-out infinite alternate; }
+.door .a-palm.b { animation-delay: -2s; }
+@keyframes dz-apalm { from { transform: rotate(-2deg); } to { transform: rotate(2.5deg); } }
+.door:hover .a-sun { transform: translateY(-14px); }
+
+/* cards and plates lift with a gold inner frame */
+.tilt { transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), border-color 0.4s, box-shadow 0.6s; }
+.card.tilt, .plate.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.card:hover, .plate:hover { border-color: var(--gold); box-shadow: 0 30px 60px -36px rgba(10, 31, 43, 0.45); }
+
+/* scroll reveals (content stays visible without script) */
+.js .rv { opacity: 0; translate: 0 26px; transition: opacity 1s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0s), translate 1s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0s), transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), border-color 0.4s, box-shadow 0.6s; }
+.js .rv.is-in { opacity: 1; translate: none; }
+.js .write { clip-path: inset(-20% 100% -20% -6%); transition: clip-path 1.8s cubic-bezier(0.22, 0.61, 0.36, 1) 0.1s; }
+.js .write.is-in { clip-path: inset(-20% -6% -20% -6%); }
+
+/* header progress line and the cursor ring */
+.progress { position: absolute; left: 0; bottom: 0; height: 1px; width: 100%; background: var(--gold); transform-origin: left; transform: scaleX(var(--prog, 0)); }
+.cursor { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 1px solid var(--gold); border-radius: 50%; pointer-events: none; z-index: 90; opacity: 0;
+  transition: width 0.35s, height 0.35s, margin 0.35s, opacity 0.3s, background 0.35s; will-change: transform; }
+.cursor.big { width: 74px; height: 74px; margin: -37px 0 0 -37px; background: rgba(200, 162, 91, 0.12); }
+@media (hover: hover) and (pointer: fine) { .cursor.on { opacity: 1; } }
+
+/* dusk: the sheet darkens into the footer with no hard edge, and the stars come out */
+.dz-dusk { background: linear-gradient(180deg, rgba(42, 75, 99, 0) 0, rgba(42, 75, 99, 0.12) 70px, rgba(42, 75, 99, 0.45) 150px, rgba(42, 75, 99, 0.85) 230px, #2a4b63 290px, #0a1f2b 760px, #0a1f2b 100%); }
+.dz-stars { position: absolute; inset: 30% 0 0; pointer-events: none; }
+.dz-stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: var(--cream); animation: dz-tw var(--t, 4s) ease-in-out infinite alternate; }
+@keyframes dz-tw { from { opacity: 0.15; } to { opacity: 0.9; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .rv { opacity: 1; translate: none; }
+  .js .write { clip-path: none; }
+  .draw { stroke-dashoffset: 0; }
+  .cursor, .sun { display: none; }
+}
+
+footer > .wrap { position: relative; z-index: 1; }

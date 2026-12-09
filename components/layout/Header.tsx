@@ -75,6 +75,7 @@ export function Header({ plannerHref }: { plannerHref: string }) {
           </li>
         </ul>
       </nav>
+      <div className="progress" aria-hidden="true" />
     </header>
   );
 }

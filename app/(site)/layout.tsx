@@ -1,10 +1,15 @@
 import { Footer } from "@/components/layout/Footer";
+import { Motion } from "@/components/design/Motion";
+import { Sun, Symbols } from "@/components/design/Symbols";
 import { Header } from "@/components/layout/Header";
 import { plannerLink } from "@/lib/env";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <Symbols />
+      <Sun />
+      <Motion />
       <a href="#main" className="btn sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-paper">
         Skip to content
       </a>

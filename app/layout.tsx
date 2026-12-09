@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { siteUrl } from "@/lib/env";
 import { caps, script, serif } from "./fonts";
 import "./globals.css";
+import "./design.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

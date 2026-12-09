@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Art, Divider } from "@/components/art/Art";
+import { Floats } from "@/components/design/Floats";
 import { Seal } from "@/components/brand/Seal";
 import { ItemVisual } from "@/components/cards/ItemVisual";
 import { JsonLd } from "@/components/JsonLd";
@@ -14,6 +15,14 @@ import { itemPath } from "@/lib/paths";
 
 export const revalidate = 60;
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const RIBBON = ["Dawn to Dusk", "Privately Yours", "Ocean", "Island", "Sky, coming soon", "Private Mauritius"];
+
+const STEPS: Array<[string, string, string]> = [
+  ["Choose", "Pick an experience, and add transport if you like.", '<path class="fp" d="M14 40 L19 35 H41 L46 40Z"/><path class="l" d="M30 35 V12"/><path class="fp" d="M29 14 L29 33 L18 33Z"/><path class="fp" d="M32 18 L32 33 L43 33Z"/><path class="t" d="M10 47 q4 -4 8 0 t8 0 t8 0 t8 0 t8 0"/>'],
+  ["Personalise", "Choose your date and your number of guests.", '<rect x="12" y="14" width="36" height="32" class="fp"/><path class="l" d="M12 22 H48 M20 10 V18 M40 10 V18"/><circle cx="36" cy="34" r="5" class="fg"/><path class="t" d="M18 30 h6 M18 38 h6 M26 30 h4"/>'],
+  ["Relax", "Pay securely, or let a planner confirm first.", '<path class="fg" d="M16 38 A14 14 0 0 1 44 38Z"/><path class="g" style="stroke-width:1" d="M30 18 V13 M18 24 L14 20 M42 24 L46 20"/><path class="l" d="M10 38 H50"/><path class="t" d="M16 44 H44 M22 50 H38"/>'],
+];
 
 const ARCHES: Record<string, ArtName> = { ocean: "archOcean", island: "archIsland", sky: "archSky" };
 
@@ -36,15 +45,28 @@ export default async function Home() {
         }}
       />
 
-      <section className="on-navy bg-abyss text-center text-cream">
-        <div className="wrap section grid justify-items-center gap-4">
-          <Seal size={112} tone="gold" />
-          <p className="t-kicker">Private Mauritius</p>
-          <h1 className="t-hero max-w-[14ch]">Dawn to Dusk, Privately Yours.</h1>
-          <p className="max-w-[52ch]">
+      <section className="dz-hero on-navy">
+        <div className="dz-sky" aria-hidden="true" />
+        <div className="dz-isle" aria-hidden="true">
+          <Image src="/art/mauritius-outline.svg" alt="" width={900} height={600} unoptimized priority />
+        </div>
+        <div className="dz-scrim" aria-hidden="true" />
+        <Floats
+          items={[
+            { symbol: "bird", at: { left: "5%", top: "16%" }, width: 140, dur: 7, dx: 30, dy: 14, depth: 1.4, desktopOnly: true, reversed: true },
+            { symbol: "bird", at: { right: "5%", top: "64%" }, width: 110, dur: 9, dx: -24, dy: 10, depth: 1, desktopOnly: true, reversed: true },
+          ]}
+        />
+        <div className="wrap dz-copy grid justify-items-center gap-4">
+          <div className="rv">
+            <Seal size={112} tone="gold" />
+          </div>
+          <p className="t-kicker rv">Private Mauritius</p>
+          <h1 className="t-hero write max-w-[14ch]">Dawn to Dusk, Privately Yours.</h1>
+          <p className="rv max-w-[52ch]" style={{ "--d": ".3s" } as React.CSSProperties}>
             Days on the lagoon and across the island, arranged by a planner who knows Mauritius.
           </p>
-          <div className="mt-3 flex flex-wrap justify-center gap-3">
+          <div className="rv mt-3 flex flex-wrap justify-center gap-3" style={{ "--d": ".45s" } as React.CSSProperties}>
             <Link href="/activities" className="btn btn-primary">
               Reserve now
             </Link>
@@ -53,31 +75,55 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-label="How it works" className="bg-sand">
-        <ol className="wrap grid list-none gap-6 py-8 text-center sm:grid-cols-3">
-          {[
-            ["Choose", "Pick an experience, and add transport if you like."],
-            ["Personalise", "Choose your date and your number of guests."],
-            ["Relax", "Pay securely, or let a planner confirm first."],
-          ].map(([title, line]) => (
-            <li key={title}>
-              <p className="t-label text-gold-ink">{title}</p>
-              <p>{line}</p>
-            </li>
+      <div className="ribbon" aria-hidden="true">
+        <div className="ribbon-track">
+          {[...RIBBON, ...RIBBON].map((w, i) => (
+            <span key={i}>{w}</span>
           ))}
-        </ol>
+        </div>
+      </div>
+
+      <section aria-label="How it works" className="dz-band bg-sand/60">
+        <Floats
+          items={[
+            { symbol: "compass", at: { right: "5%", top: "10%" }, width: 110, dur: 22, r0: -10, r1: 10, depth: 1.2, desktopOnly: true },
+            { symbol: "cane", at: { left: "3%", bottom: "4%" }, width: 70, dur: 13, depth: 0.8, desktopOnly: true },
+          ]}
+        />
+        <div className="draw-box wrap relative z-[1]">
+          <svg className="dz-route" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+            <path className="g draw" pathLength="1" style={{ vectorEffect: "non-scaling-stroke" }} d="M170 20 C330 -10 500 50 500 20 S 690 -10 830 20" />
+          </svg>
+          <ol className="grid list-none gap-6 py-8 text-center sm:grid-cols-3">
+            {STEPS.map(([title, line, icon], i) => (
+              <li key={title} className="rv" style={{ "--d": `${i * 0.15}s` } as React.CSSProperties}>
+                <div className="dz-disc">
+                  <svg viewBox="0 0 60 60" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
+                </div>
+                <p className="t-label mt-3 text-gold-ink">{title}</p>
+                <p>{line}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <section aria-labelledby="collections-h" className="section">
-        <div className="wrap text-center">
-          <h2 id="collections-h" className="t-h2">
+      <section aria-labelledby="collections-h" className="dz-band section">
+        <Floats
+          items={[
+            { symbol: "rav", at: { left: "-1%", top: "6%" }, width: 150, dur: 15, r0: -6, r1: 4, depth: 1.5 },
+            { symbol: "hib", at: { right: "3%", bottom: "10%" }, width: 80, dur: 11, r0: 12, r1: -10, depth: 2, desktopOnly: true },
+          ]}
+        />
+        <div className="wrap relative z-[1] text-center">
+          <h2 id="collections-h" className="t-h2 write">
             Three ways to see the island
           </h2>
           <ul className="mt-8 grid list-none gap-8 p-0 sm:grid-cols-3">
             {collections.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/activities?category=${c.slug}`} className="group block">
-                  <span className="mx-auto block max-w-[260px]">
+              <li key={c.slug} className="rv" style={{ "--d": `${collections.indexOf(c) * 0.12}s` } as React.CSSProperties}>
+                <Link href={`/activities?category=${c.slug}`} className="group door tilt block">
+                  <span className="plate-arch mx-auto block max-w-[260px]">
                     <Art name={ARCHES[c.slug] ?? "archIsland"} />
                   </span>
                   <span className="t-h3 block">{c.name}</span>
@@ -99,12 +145,12 @@ export default async function Home() {
       {offers.length > 0 && (
         <section aria-labelledby="offers-h" className="section bg-sand">
           <div className="wrap">
-            <h2 id="offers-h" className="t-h2 text-center">
+            <h2 id="offers-h" className="t-h2 write text-center">
               Invitations
             </h2>
             <ul className="mt-8 grid list-none gap-6 p-0 md:grid-cols-3">
               {offers.slice(0, 3).map((offer) => (
-                <li key={offer.id} className="plate grid content-start gap-3 text-center">
+                <li key={offer.id} className="plate tilt rv grid content-start gap-3 text-center">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <ItemVisual item={offer.item} sizes="(min-width: 834px) 360px, 100vw" />
                   </div>
@@ -135,7 +181,7 @@ export default async function Home() {
           {moments.length > 0 && (
             <>
               <p className="t-kicker">Signature Moments</p>
-              <h2 id="moments-h" className="t-h2">
+              <h2 id="moments-h" className="t-h2 write">
                 For the occasion
               </h2>
               <ul className="mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
@@ -172,7 +218,7 @@ export default async function Home() {
 
       <section aria-labelledby="gallery-h" className="section">
         <div className="wrap">
-          <h2 id="gallery-h" className="t-h2 text-center">
+          <h2 id="gallery-h" className="t-h2 write text-center">
             The gallery
           </h2>
           <ul data-testid="gallery" className="mt-8 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
@@ -207,9 +253,10 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="on-navy bg-abyss text-center text-cream">
-        <div className="wrap section grid justify-items-center gap-4">
-          <h2 className="t-h2">Tell us your dates.</h2>
+      <section className="on-navy dz-band bg-abyss text-center text-cream">
+        <Floats items={[{ symbol: "ship", at: { right: "6%", top: "18%" }, width: 56, dur: 7, dy: 6, depth: 1.3, desktopOnly: true, reversed: true }]} />
+        <div className="wrap section relative z-[1] grid justify-items-center gap-4">
+          <h2 className="t-h2 write">Tell us your dates.</h2>
           <p className="max-w-[48ch]">We will arrange the rest.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/contact" className="btn btn-primary">

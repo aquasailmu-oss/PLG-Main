@@ -32,9 +32,17 @@ const COLUMNS = [
   },
 ] as const;
 
+// Fixed positions so the server and browser render the same stars.
+const STARS: Array<[number, number, number]> = Array.from({ length: 36 }, (_, i) => [(i * 37 + 11) % 100, (i * 53 + 7) % 100, 3 + ((i * 7) % 5)]);
+
 export function Footer() {
   return (
-    <footer className="on-navy bg-abyss text-cream">
+    <footer className="on-navy dz-dusk relative bg-abyss pt-[clamp(120px,14vw,200px)] text-cream">
+      <div className="dz-stars" aria-hidden="true">
+        {STARS.map((s, i) => (
+          <i key={i} style={{ left: `${s[0]}%`, top: `${s[1]}%`, ["--t" as string]: `${s[2]}s` }} />
+        ))}
+      </div>
       <div className="wrap section-tight grid gap-10 lg:grid-cols-[1.4fr_2fr]">
         <div className="text-center">
           <Logo variant="lockup" tone="reversed" />
