@@ -114,7 +114,7 @@ Notes:
 
 Create a **Live** app and a live webhook (same events), then set `PAYPAL_ENV=live` with the live
 client ID, secret and webhook ID, and redeploy. In live mode the site **will not take online payment
-for any item still marked "Placeholder"**: those show an enquiry form instead.
+for any item still marked "Placeholder"**.
 
 ## Set up email (Resend)
 
@@ -200,7 +200,7 @@ Airport Transfers item is also set to "Instant book".
 | Page | What you do there |
 |---|---|
 | Overview | Requests to confirm, balances due within 10 days, payments needing attention |
-| Items | Add and edit activities, services, stays and vehicles; pictures, YouTube link, questions, add-ons, Signature Moments, blackout dates and capacity |
+| Items | Add and edit activities; pictures, YouTube link, questions, add-ons, Signature Moments, blackout dates and capacity |
 | Bookings | Confirm a request with a price and email the payment link; send the balance link; change status; notes |
 | Offers, Add-ons, Enquiries | Manage invitations and extras; mark enquiries handled |
 
@@ -214,9 +214,8 @@ Airport Transfers item is also set to "Instant book".
 
 | Item | Guest does | Payment |
 |---|---|---|
-| Instant activity or service | Date and guests, cart, checkout | 30% deposit, balance 7 days before; paid in full within 7 days |
-| Request-only activity or service, or any unpriced line | "Request to book" | Planner prices each line, emails a link, chooses deposit, full or another amount |
-| Enquiry-only items | Enquiry form | None |
+| Instant activity | Date and guests, cart, checkout | 30% deposit, balance 7 days before; paid in full within 7 days |
+| Request-only activity, or any unpriced line (including transport) | "Request to book" | Planner prices each line, emails a link, chooses deposit, full or another amount |
 | Stays | Coming soon | None |
 
 - Prices are calculated on the server from the database. The browser sends choices, never amounts.
@@ -251,8 +250,8 @@ Where the build plan and the MVP brief differ, the brief wins.
 
 | Topic | Decision |
 |---|---|
-| Source content | Activities are the owner's catalogue, with unsupplied values left TBC. Private Guides and Concierge are placeholders from plan section 17 |
-| Retired samples | Sample vehicles, stays and the chauffeur transfer service are unpublished (still in the admin) |
+| Source content | Activities are the owner's catalogue, with unsupplied values left TBC. there are no services, stays or other vehicles |
+| Removed | The Services section, the sample stays and vehicles, Private Guides, Concierge and Chauffeur Transfers |
 | Stays | Coming soon, set by the Stays category status |
 | Removed samples | The sample activities, add-ons, offers, FAQs and Signature Moment assignments. Occasions and offers reappear if added in the admin |
 | Sky sub-categories | Helicopter, Adrenaline and Also from the air, from plan section 17.1 |
@@ -276,7 +275,7 @@ restricted), and analytics.
 
 - [ ] Fill in every TBC value and the package discount.
 - [ ] Fill in `data/transport.json`.
-- [ ] Replace or unpublish the placeholder services, and upload photographs.
+- [ ] Upload photographs.
 - [ ] Add YouTube links (embedding must be allowed on each video).
 - [ ] Replace the terms, privacy and cancellation text in [lib/legal.ts](lib/legal.ts) after legal review.
 - [ ] Add the licence number, contact details and About text.

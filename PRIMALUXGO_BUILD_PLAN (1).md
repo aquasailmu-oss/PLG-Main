@@ -1,11 +1,31 @@
 # PrimaLuxGo: Website Build Plan
 
-**Version 1.1 · 27 November 2026 · Owner: Sid, PrimaLuxGo Co ltd**
+**Version 1.3 · 10 December 2026 · Owner: Sid, PrimaLuxGo Co ltd**
 **Audience: Claude Code (and any developer) building the website from this one document.**
 
 PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This document contains everything needed to build its website: brand, colours, fonts, logo, illustrations, animation, page layouts, functionality, data model, build phases and the full source of the illustration board.
 
 **What changed in 1.1:** the website must display **every activity and every service**; each one has **its own details page with a YouTube video section**; everything is **classified** (section 1.2); and **payment happens inside the website** on our own checkout pages (section 13.3). New or changed: 1.1 and 1.2, 9.7 to 9.9, 10, 12.2, 12.4 (new chapter 5, Watch, so the page now has 14 chapters), 12.5 to 12.7, 13.1, 13.3 (rewritten), 13.13 (new), 14 to 18.
+
+**What changed in 1.3:** the catalogue is the owner's real list; transport is two vehicles; the Services page is removed; Stays is coming soon. See the amendments below. They override anything later in this document that says otherwise.
+
+### Amendments in 1.3 (these override the rest of this document)
+
+| Topic | Now |
+|---|---|
+| **Activities** | Exactly these 11 and nothing else. **Ocean:** Cruises and Charters (Private Catamaran 5 Island Tour, Private Cataspeed 5 Island Tour, Private Speedboat 5 Island Tour), Thrills on the Water (Tube Riding, Parasailing, Undersea Walk), Beneath the Surface (Dolphin Watching). **Island:** Private Journeys (Guided City Tour, Port Louis; Horse Racing Experience at Champ de Mars), Nature and Adventure (Le Pouce Mountain Hiking, Pieter Both Hiking), Taste of Mauritius (the Mauritian Street Food Experience, which is part of the Guided City Tour and has no page of its own). Section 17.1 lists them with their coasts |
+| **Values not supplied** | Price, per person or per group, duration, maximum guests, included, not included and booking mode are **TBC** and shown as TBC. An activity with an unset booking mode is "Request to book". Never fill a TBC with a guess |
+| **Sky** | **Coming soon.** Its sub-categories (Helicopter, Adrenaline, Also from the air) are shown with no activities and no prices, and a link to ask a planner. A sub-category with no live activity is hidden in Ocean and Island |
+| **Package** | A Cruises and Charters activity can be booked with one Thrills on the Water activity as one order. The discount is one value in one place (Admin, Add-ons), TBC until supplied. No saving is shown while it is TBC |
+| **Transport** | **Only two vehicles are offered: the Toyota Voxy (4 to 5 passengers) and the Toyota Hiace 15-seater van.** They are used for (a) airport transfers and (b) the optional **Add private transport** on every activity. Both show only these two, each with its passenger capacity. No other vehicle type appears anywhere (13.4) |
+| **Transport prices** | By journey, in rupees, per vehicle, in one file: `data/transport.json`. All TBC. While any price needed is missing, the order shows "Price to be confirmed by a planner" and becomes a request |
+| **Airport transfer** | Sir Seewoosagur Ramgoolam International Airport. Arrival, departure or return. Booked on `/transport`, on its own or added to an activity. It has no page of its own |
+| **Services** | **The Services page is removed**, with its navigation, footer and sitemap entries. `/services` goes to Home and `/services/airport-transfers` goes to `/transport`. Private Guides, Concierge and Chauffeur Transfers are not offered |
+| **Stays** | **Coming soon.** The page and menu item stay. No listings, prices, filters, enquiry forms or booking links, and no accommodation is described. Visitors may leave an email address to hear when stays launch (12.5) |
+| **Booking details** | Every booking and request collects full name, contact number with country code, email, NIC or passport number, age and gender of the person booking |
+| **Receipts** | Each payment received gets a numbered receipt (`PLG-R-<year>-000001`) stating the currency (EUR) |
+| **Currency** | Everything is charged in euros. Transport prices are entered in rupees and converted with the rates in the price file. The multi-currency switch of 13.8 is not built |
+| **Build** | The MVP uses Supabase (Postgres, admin sign-in, storage) with an admin at `/admin` instead of Sanity and Drizzle, PayPal behind the payment-provider interface (13.3), English only, and the light theme. Routes: section 10 |
 
 ---
 
@@ -30,7 +50,7 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 - Lighthouse on a mid-range phone profile: Performance 90 or higher, Accessibility 95 or higher, Best Practices 95 or higher, SEO 95 or higher.
 - English and French text present; no layout break with French (about 20 percent longer).
 - Reduced motion tested.
-- If the page is a details page (activity, stay, vehicle or service) it has its **Watch** section whenever a video is set (section 13.13), and the video loads only after the guest presses play.
+- If the page is an activity details page it has its **Watch** section whenever a video is set (section 13.13), and the video loads only after the guest presses play.
 
 ### 0.3 Files of record
 
@@ -50,7 +70,7 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 | Business | PrimaLuxGo Co ltd, luxury private experiences in Mauritius |
 | Positioning | Private, unhurried, beautifully arranged days. Not a marketplace and not a mass-market tour desk |
 | Guests | International couples, families and celebration groups, often booking before they travel, mostly on phones |
-| Offer | Ocean, Island and Sky collections of activities, Signature Moments by occasion, Stays (accommodation), Transport (vehicles) and Services (private guides, concierge, chauffeur transfers). **Every activity, stay, vehicle and service has its own details page with a YouTube film** (section 1.2) |
+| Offer | Ocean, Island and Sky collections of activities (Sky is coming soon), Signature Moments by occasion, Stays (coming soon) and Transport (private transport and airport transfers). **Every activity has its own details page with a YouTube film** (section 1.2) |
 | Booking modes | **Instant** for fixed products (transfers, hikes, spa). **Request to book** for weather-sensitive items (catamaran, helicopter, parasailing), confirmed by a human planner |
 | Always offered | Two calls to action everywhere: **Reserve now** and **Speak to a Planner** (WhatsApp) |
 | Languages | English and French at launch. Italian and German later |
@@ -60,34 +80,33 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 
 1. **Ocean, Island and Sky pages**, each listing its activities as **cards**.
 2. Every card has a **Book now** button and opens an **immersive activity page** with full details and its own **Book now**.
-3. Every picture in the **Home page gallery links to its own activity page** (or stay). No gallery picture may exist without a link.
-4. A **Stays** page listing accommodation in Mauritius.
-5. A **Transport** page showing vehicles to rent. It is mainly for display, because transport is sold as an add-on to each activity.
-6. On every activity, a **vehicle add-on** opens a **pop-up** asking: which vehicle, which hotel the guest is staying at, and the dates.
-7. The site **displays all activities and all services**. Nothing PrimaLuxGo sells is missing from a listing page.
-8. **Every activity and every service has its own details page** with all the information a guest needs and a **YouTube video in its own section** (called **Watch**, section 13.13). Stays and vehicles follow the same rule, because they are listed too.
+3. Every picture in the **Home page gallery links to its own activity page**. No gallery picture may exist without a link.
+4. A **Stays** page, shown as **Coming soon** (12.5).
+5. A **Transport** page for the fleet (the Toyota Voxy and the Toyota Hiace 15-seater van), private transport with an activity, and airport transfers (12.6).
+6. On every activity, an optional **Add private transport** (vehicle, pickup location, drop-off) and **Add an airport transfer** (13.4).
+7. The site **displays all activities**. Nothing PrimaLuxGo sells is missing from a listing page.
+8. **Every activity has its own details page** with all the information a guest needs and a **YouTube video in its own section** (called **Watch**, section 13.13).
 9. Everything is **classified** the way it was planned: the table in 1.2 is the master list. A new item is always added to exactly one class.
 10. A **payment gateway lives inside the website**: the guest pays on our own checkout page and never has to start a payment anywhere else (section 13.3). Which vendor sits behind it (MIPS or MobiPaid) is still open (section 18).
 
 ### 1.2 Classification: what is listed, where, and how it is booked
 
-| Class | Examples | Listing page | Details page | Watch video | How a guest acts and pays |
-|---|---|---|---|---|---|
-| **Ocean** activities | Private catamaran, parasailing, diving, fishing | `/ocean` | `/ocean/[slug]` | Yes | **Book now**, then pay a deposit or in full on our checkout (`instant`), or pay after a planner confirms (`request`) |
-| **Island** activities | Hikes, chauffeur-guide days, rum tasting, spa | `/island` | `/island/[slug]` | Yes | Same as Ocean |
-| **Sky** activities | Helicopter, skydive, paragliding | `/sky` | `/sky/[slug]` | Yes | Same as Ocean |
-| **Signature Moments** | Romance, Family, Celebrations, Adventure | `/moments/[occasion]` | The page itself (a themed grouping). Each activity inside has its own details page | Not needed (the activities carry the films) | Cards inside it have **Book now** |
-| **Stays** | Resorts, boutique hotels, villas, apartments | `/stays` | `/stays/[slug]` | Yes | **Enquire** (no online payment at launch; a deposit can be switched on later through the same checkout) |
-| **Transport** | Chauffeur saloon, SUV, minivan | `/transport` | `/transport/[slug]` | Yes | **Choose vehicle** opens the pop-up (13.4). Inside an activity it is an add-on; on its own it is a request. A planner confirms, then the guest pays through an on-site payment link |
-| **Services** | Private guides, concierge, chauffeur transfers (and the optional ones in 17.1) | `/services` | `/services/[service]` | Yes | **Book**, **Request** or **Enquire**, depending on the service's `bookingMode` (9.8). Fixed-price services are paid at once on our checkout; the others after a planner confirms |
-| **Add-ons** | Photographer, champagne, flowers, drone video, vehicle | Chapter 12 of each activity page | No page of their own (they are options inside the activity or service) | No | Added to the booking total |
-| **Offers** | Seasonal invitations | `/offers` and Home | The activity page they point to | No | **Reserve** opens that activity with the panel open |
+| Class | Examples | Page | Watch video | How a guest acts and pays |
+|---|---|---|---|---|
+| **Ocean** activities | The seven in 17.1 | `/activities?category=ocean` and `/activities/[slug]` | Yes | **Reserve now**, then pay a deposit or in full on our checkout (`instant`), or **Request to book** and pay after a planner confirms (`request`). Request until the booking mode is set |
+| **Island** activities | The four in 17.1, with the street food experience inside the city tour | `/activities?category=island` and `/activities/[slug]` | Yes | Same as Ocean |
+| **Sky** | None yet | `/activities?category=sky` | No | **Coming soon**; ask a planner |
+| **Signature Moments** | Romance, Family, Celebrations, Adventure | `/activities?moment=[occasion]` | Not needed | A themed filter, hidden until activities are assigned to an occasion |
+| **Stays** | None | `/stays` | No | **Coming soon**; optional launch sign-up |
+| **Transport** | Toyota Voxy, Toyota Hiace 15-seater van | `/transport` | No | Add private transport to an activity, or book an airport transfer. Paid with the order when every line is priced, otherwise after a planner confirms |
+| **Add-ons** | Only what the owner has priced | Chapter 12 of each activity page | No | Added to the booking total |
+| **Offers** | Seasonal invitations | `/offers` and Home | No | **Reserve** opens that activity with the panel open |
 
 Rules that follow from this table:
 
-- A published activity, stay, vehicle or service always has its details page, a card on its listing page, an entry in search and in the sitemap.
-- The Home gallery, Signature Moments, Offers, Find your day and the Atlas only **link** to details pages; they never replace them.
-- `/experiences` shows **all activities** across the three collections, and `/services` shows **all services**. The header menu, the footer and search (13.8) reach both.
+- A published activity always has its details page, a card on its listing page, an entry in search and in the sitemap.
+- The Home gallery, Signature Moments, Offers and the Atlas only **link** to details pages; they never replace them.
+- `/activities` shows **all activities**, with the three collections and their sub-categories as filters. The header menu and the footer reach it, and Transport.
 
 ---
 
@@ -107,7 +126,7 @@ Rules that follow from this table:
 ### 2.1 Copy rules
 
 - Headlines are short enough to read in the script font (about 5 words maximum).
-- Buttons say what happens: "Reserve now", "Speak to a Planner", "Send request", "Choose vehicle". Not "Submit" or "Click here".
+- Buttons say what happens: "Reserve now", "Speak to a Planner", "Send request", "Request to book". Not "Submit" or "Click here".
 - Prices read "From Rs 62,000 per boat" with the converted figure after it: "(about €1,140)".
 - Weather promises: "Plan B included" only on items where the Plan B text exists in the CMS.
 
@@ -444,7 +463,7 @@ Appendix A (`reference/illustration-board.html`) contains the exact SVG and CSS 
 | 8 | Postcard stamp and ticket stub | `<PostcardStamp />`, `<TicketStub />` | Booking confirmed screen, emails, vouchers |
 | 9 | Line-draw animation | `useLineDraw()` hook | Atlas routes, seal, dividers |
 
-Stamps to draw at launch (one per sub-category of activity): catamaran, helicopter, hike, sunset cruise, chauffeur, snorkel, parasailing, kite surfing, dive, fishing, quad, horse riding, spa, cooking, rum tasting, golf, skydive, yacht. Match the six in Appendix A.
+Stamps to draw at launch (one per kind of activity): catamaran, cataspeed, speedboat, tube riding, parasailing, undersea walk, dolphin watching, city tour, horse racing, hike. Match the six in Appendix A where they exist.
 
 ### 6.3 Mauritius outline (exact shape supplied by the owner)
 
@@ -693,7 +712,6 @@ Animated wildlife scenes and any loop longer than 5 seconds have a visible **Pau
 | Calendar glow | Reserve panel | Always | CSS opacity | 3s | `gold` glow on open dates |
 | Circular wipe | Route change | Navigation | View Transitions API with clip-path circle (fallback: fade) | 0.7s | `abyss` wipe |
 | Card hover | Experience cards | Hover | CSS | 0.42s | Border to `gold` |
-| Vehicle dialog | Add-on pop-up | Open | CSS opacity + 12px rise | 0.42s | Backdrop `abyss` at 55 percent |
 | Video facade | Watch section | Hover, focus, press | CSS scale on the play ring, poster brightens | 0.42s | Ring `gold`, `lagoon` on hover; the player replaces the poster on press |
 
 ---
@@ -743,12 +761,8 @@ primaluxgo-web/
 │  │  │  ├─ (collections)/[collection]/page.tsx             ocean | island | sky
 │  │  │  ├─ (collections)/[collection]/[slug]/page.tsx      Immersive activity page
 │  │  │  ├─ moments/[occasion]/page.tsx
-│  │  │  ├─ stays/page.tsx
-│  │  │  ├─ stays/[slug]/page.tsx
-│  │  │  ├─ transport/page.tsx
-│  │  │  ├─ transport/[slug]/page.tsx         Vehicle details
-│  │  │  ├─ services/page.tsx                 All services
-│  │  │  ├─ services/[service]/page.tsx       Service details
+│  │  │  ├─ stays/page.tsx                    Coming soon
+│  │  │  ├─ transport/page.tsx                Fleet, private transport, airport transfer
 │  │  │  ├─ tailor-made/page.tsx
 │  │  │  ├─ offers/page.tsx
 │  │  │  ├─ journal/page.tsx, journal/[slug]/page.tsx
@@ -761,8 +775,6 @@ primaluxgo-web/
 │  │  ├─ api/
 │  │  │  ├─ availability/route.ts
 │  │  │  ├─ booking/route.ts
-│  │  │  ├─ vehicle-request/route.ts
-│  │  │  ├─ service-request/route.ts
 │  │  │  ├─ payments/create/route.ts
 │  │  │  ├─ payments/status/route.ts
 │  │  │  ├─ weather/route.ts
@@ -778,9 +790,8 @@ primaluxgo-web/
 │  │  ├─ layout/ (Header, Footer, MobileNav, FloatingContact, LocaleSwitch, CurrencySwitch)
 │  │  ├─ experience/ (the 14 chapter components, section 12.4)
 │  │  ├─ media/ (YouTubeEmbed, WatchSection, section 13.13)
-│  │  ├─ service/ (ServiceCard, ServiceOptions)
 │  │  ├─ discovery/ (AtlasMap, FindYourDay, SeasonBar, TodayStrip, CompareDrawer)
-│  │  ├─ booking/ (ReservePanel, VehicleAddOnDialog, CheckoutSummary ...)
+│  │  ├─ booking/ (ReservePanel, VehicleChoice, AirportFields, CheckoutSummary ...)
 │  │  ├─ payment/ (PaymentPanel, PaymentStatus)
 │  │  └─ motion/ (MotionProvider, ScriptHeading, Reveal)
 │  ├─ lib/
@@ -827,10 +838,10 @@ Never commit secrets. Provide `.env.example` with the keys above and empty value
 
 | Route | Rendering |
 |---|---|
-| Home, collections, moments, services, journal, about, legal | Static, revalidated by a Sanity webhook (on-demand) |
+| Home, collections, moments, journal, about, legal | Static, revalidated by a Sanity webhook (on-demand) |
 | Activity page | Static shell; live price, availability and weather fetched on the client |
 | Atlas, Find your day | Static with client interaction; data from the CMS at build |
-| Stays, Transport, Services (lists and details) | Static with filters on the client; details pages static |
+| Stays (coming soon), Transport | Static; the transfer panel is a client component |
 | My Journey | Client-side, saved to local storage and, when signed in, to the database |
 | My Trip | Server-rendered, signed in |
 | `/checkout/[reference]`, `/pay/[token]` | Server-rendered, never cached, `noindex`; the payment panel is a client component |
@@ -932,10 +943,10 @@ export const experience = defineType({
     defineField({ name: "pickupAreas", type: "array", of: [{ type: "string" }] }),
     defineField({ name: "route", type: "object", fields: [{ name: "svgPath", type: "text", description: "Path in the Atlas coordinate system" }] }),
     defineField({ name: "addOns", type: "array", of: [{ type: "object", fields: [
-      { name: "kind", type: "string", options: { list: ["photographer", "champagne", "flowers", "drone", "vehicle", "other"] } },
+      { name: "kind", type: "string", options: { list: ["photographer", "champagne", "flowers", "drone", "other"] } },
       localizedString("label", "Label"), { name: "priceMur", type: "number" },
     ] }] }),
-    defineField({ name: "supportsVehicleAddOn", type: "boolean", initialValue: true, description: "Shows the vehicle add-on and its pop-up" }),
+    defineField({ name: "supportsTransportAddOn", type: "boolean", initialValue: true, description: "Shows Add private transport and Add an airport transfer (13.4)" }),
     defineField({ name: "faq", type: "array", of: [{ type: "object", fields: [localizedString("q", "Question"), localizedText("a", "Answer")] }] }),
     defineField({ name: "moments", type: "array", of: [{ type: "reference", to: [{ type: "signatureMoment" }] }] }),
     defineField({ name: "seo", type: "object", fields: [localizedString("title", "SEO title"), localizedText("description", "SEO description")] }),
@@ -952,65 +963,26 @@ export const experience = defineType({
 | **collection** | `key` (ocean, island, sky), `title`, `promise`, `intro`, `hero`, `subCategories[]`, `seasonStrip` |
 | **signatureMoment** | `key` (romance, family, celebrations, adventure), `title`, `intro`, `hero`, `experiences[]` (refs) |
 | **offer** | `experience` (ref), `headline`, `priceFromMur`, `validFrom`, `validTo`, `badge` |
-| **service** | see 9.8 (every service has its own details page) |
+| **service** | Removed in 1.3 (9.8) |
 | **youtubeVideo** (shared object) | see 9.7 |
-| **stay** | see 9.4 |
-| **vehicle** | see 9.5 |
+| **stay** | Removed in 1.3 (9.4) |
+| **vehicle** | Removed in 1.3 (9.5): the fleet is fixed in code |
 | **galleryTile** | see 9.6 |
 | **article** | `title`, `slug`, `coast`, `season`, `occasion`, `body`, `experiences[]` |
 | **person** and **review** | person: name, role (planner, skipper, guide), languages, photo, bio. review: guest first name and country, rating, text, photos, `experience` (ref), `verified` |
 
-### 9.4 Stay
+### 9.4 Stay (removed in 1.3)
 
-```ts
-export const stay = defineType({
-  name: "stay", title: "Stay", type: "document",
-  fields: [
-    defineField({ name: "placeholder", type: "boolean", initialValue: false }),
-    localizedString("name", "Name", true),
-    defineField({ name: "slug", type: "slug", options: { source: "name.en" }, validation: (r) => r.required() }),
-    defineField({ name: "type", type: "string", options: { list: ["resort", "boutique-hotel", "villa", "apartment"] } }),
-    defineField({ name: "area", type: "string", options: { list: ["north", "north-west", "west", "south-west", "le-morne", "south-east", "east", "central"] } }),
-    localizedString("tagline", "Tagline", true),
-    defineField({ name: "cardImage", type: "image", options: { hotspot: true }, validation: (r) => r.required() }),
-    defineField({ name: "gallery", type: "array", of: [{ type: "image" }] }),
-    defineField({ name: "film", type: "object", fields: [{ name: "muxPlaybackId", type: "string" }, { name: "poster", type: "image" }] }),
-    defineField({ name: "video", title: "Watch: YouTube video", type: "youtubeVideo" }),   // section 13.13
-    defineField({ name: "highlights", type: "array", of: [{ type: "object", fields: [localizedString("item", "Highlight")] }] }),
-    defineField({ name: "amenities", type: "array", of: [{ type: "string" }] }),
-    defineField({ name: "priceFromMurPerNight", type: "number" }),
-    defineField({ name: "enquiry", type: "object", fields: [{ name: "mode", type: "string", options: { list: ["enquiry", "partner-link"] }, initialValue: "enquiry" }, { name: "partnerUrl", type: "url" }] }),
-    defineField({ name: "nearbyExperiences", type: "array", of: [{ type: "reference", to: [{ type: "experience" }] }] }),
-    defineField({ name: "status", type: "string", options: { list: ["draft", "published"] }, initialValue: "draft" }),
-  ],
-});
-```
+Stays are coming soon (12.5), so there is no stay document, listing or detail page.
 
-### 9.5 Vehicle
+### 9.5 Vehicle (removed in 1.3)
 
-```ts
-export const vehicle = defineType({
-  name: "vehicle", title: "Vehicle", type: "document",
-  fields: [
-    defineField({ name: "placeholder", type: "boolean", initialValue: false }),
-    localizedString("name", "Name", true),
-    defineField({ name: "slug", type: "slug", options: { source: "name.en" }, validation: (r) => r.required() }),
-    localizedString("tagline", "Tagline", true),
-    localizedText("overview", "Overview (shown on the vehicle details page)"),
-    defineField({ name: "video", title: "Watch: YouTube video", type: "youtubeVideo" }),   // section 13.13
-    defineField({ name: "class", type: "string", options: { list: ["saloon", "suv", "minivan", "minibus", "luxury", "classic"] } }),
-    defineField({ name: "seats", type: "number" }),
-    defineField({ name: "luggage", type: "number", description: "Large suitcases" }),
-    defineField({ name: "photos", type: "array", of: [{ type: "image" }], validation: (r) => r.min(1) }),
-    localizedText("notes", "Notes"),
-    defineField({ name: "driver", type: "string", options: { list: ["chauffeur", "self-drive"] }, initialValue: "chauffeur" }),
-    defineField({ name: "priceFromMurPerDay", type: "number" }),
-    defineField({ name: "priceFromMurPerTransfer", type: "number" }),
-    defineField({ name: "order", type: "number" }),
-    defineField({ name: "status", type: "string", options: { list: ["draft", "published"] }, initialValue: "draft" }),
-  ],
-});
-```
+There is no vehicle document. The fleet is two fixed vehicles, defined in code (`lib/transport/fleet.ts`) and priced in `data/transport.json` (13.4):
+
+| Id | Name | Capacity shown |
+|---|---|---|
+| `toyota-voxy` | Toyota Voxy | 4 to 5 passengers |
+| `toyota-hiace` | Toyota Hiace 15-seater van | 15 passengers |
 
 ### 9.6 Gallery tile (every picture must link)
 
@@ -1023,8 +995,8 @@ export const galleryTile = defineType({
     localizedString("caption", "Caption", true),
     defineField({
       name: "target", title: "Opens", type: "reference",
-      to: [{ type: "experience" }, { type: "stay" }],
-      validation: (r) => r.required().error("A gallery picture must link to an activity or a stay"),
+      to: [{ type: "experience" }],
+      validation: (r) => r.required().error("A gallery picture must link to an activity"),
     }),
     defineField({ name: "order", type: "number" }),
     defineField({ name: "size", type: "string", options: { list: ["small", "wide", "tall"] }, initialValue: "small" }),
@@ -1036,7 +1008,7 @@ The Home gallery query returns only tiles whose `target` is a published document
 
 ### 9.7 YouTube video (shared object)
 
-One object, reused by `experience`, `stay`, `vehicle` and `service`. The owner pastes a normal YouTube link; the site extracts the video id and builds the embed itself (13.13).
+One object, used by `experience`. The owner pastes a normal YouTube link; the site extracts the video id and builds the embed itself (13.13).
 
 `src/sanity/schemaTypes/youtubeVideo.ts`:
 
@@ -1067,46 +1039,13 @@ export const youtubeVideo = defineType({
 });
 ```
 
-### 9.8 Service (every service has its own page)
+### 9.8 Service (removed in 1.3)
 
-```ts
-export const service = defineType({
-  name: "service", title: "Service", type: "document",
-  fields: [
-    defineField({ name: "placeholder", type: "boolean", initialValue: false }),
-    localizedString("name", "Name", true),
-    defineField({ name: "slug", type: "slug", options: { source: "name.en" }, validation: (r) => r.required() }),
-    defineField({ name: "category", type: "string",
-      options: { list: ["guides", "concierge", "chauffeur", "photography", "planning", "other"] }, validation: (r) => r.required() }),
-    localizedString("tagline", "Tagline", true),
-    defineField({ name: "cardImage", type: "image", options: { hotspot: true }, validation: (r) => r.required() }),
-    defineField({ name: "gallery", type: "array", of: [{ type: "image" }] }),
-    defineField({ name: "video", title: "Watch: YouTube video", type: "youtubeVideo" }),   // section 13.13
-    localizedText("overview", "Overview", true),
-    defineField({ name: "highlights", type: "array", of: [{ type: "object", fields: [localizedString("item", "Highlight")] }] }),
-    defineField({ name: "options", type: "array", of: [{ type: "object", fields: [
-      localizedString("name", "Option"), localizedText("description", "What is included"),
-      { name: "priceFromMur", type: "number" },
-      { name: "unit", type: "string", options: { list: ["per-hour", "per-day", "per-transfer", "per-group", "on-request"] } },
-    ] }] }),
-    defineField({ name: "included", type: "array", of: [{ type: "object", fields: [localizedString("item", "Item")] }] }),
-    defineField({ name: "notIncluded", type: "array", of: [{ type: "object", fields: [localizedString("item", "Item")] }] }),
-    defineField({ name: "bookingMode", type: "string", initialValue: "enquiry",
-      options: { list: ["instant", "request", "enquiry"] },
-      description: "instant = fixed price, pay now on our checkout. request = a planner confirms, then a payment link. enquiry = a planner replies with a quote." }),
-    defineField({ name: "priceFromMur", type: "number" }),
-    defineField({ name: "relatedExperiences", type: "array", of: [{ type: "reference", to: [{ type: "experience" }] }] }),
-    defineField({ name: "relatedVehicles", type: "array", of: [{ type: "reference", to: [{ type: "vehicle" }] }] }),
-    defineField({ name: "faq", type: "array", of: [{ type: "object", fields: [localizedString("q", "Question"), localizedText("a", "Answer")] }] }),
-    defineField({ name: "seo", type: "object", fields: [localizedString("title", "SEO title"), localizedText("description", "SEO description")] }),
-    defineField({ name: "status", type: "string", options: { list: ["draft", "published", "coming-soon"] }, initialValue: "draft" }),
-  ],
-});
-```
+There are no services and no service pages. The only thing that was a service, the airport transfer, is booked on the Transport page (13.4). The database keeps one hidden record for it, so that a transfer can be booked on its own.
 
 ### 9.9 Content checks (run in CI and before launch)
 
-`npm run check:content` fails when: a published document has `placeholder: true`; a gallery tile has no target; a localised field is missing French; a `youtubeVideo.url` is set but has no `title`. It **warns** when a published activity, stay, vehicle or service has no video. `npm run check:content -- --strict` (used before launch) turns that warning into a failure, so nothing goes live without its Watch section unless the owner marks it `pending` on purpose.
+`npm run check:content` fails when: a published document has `placeholder: true`; a gallery tile has no target; a localised field is missing French; a `youtubeVideo.url` is set but has no `title`. It **warns** when a published activity has no video. `npm run check:content -- --strict` (used before launch) turns that warning into a failure, so nothing goes live without its Watch section unless the owner marks it `pending` on purpose.
 
 ---
 
@@ -1114,29 +1053,46 @@ export const service = defineType({
 
 URLs are short, readable and language-prefixed. Each route maps to a page spec in section 12.
 
-| Route | Page | Rendering |
+| Route | Page | Status |
 |---|---|---|
-| `/` | Home | Static |
-| `/experiences` | Island Atlas and all experiences | Static + client |
-| `/find-your-day` | Guided finder | Client |
-| `/ocean`, `/island`, `/sky` | Collection page with activity cards | Static |
-| `/ocean/[slug]`, `/island/[slug]`, `/sky/[slug]` | Immersive activity page | Static + live price |
-| `/moments/[occasion]` | Signature Moment | Static |
-| `/stays` | Stays listing | Static + filters |
-| `/stays/[slug]` | Stay detail | Static |
-| `/transport` | Transport (vehicles on display) | Static + dialog |
-| `/transport/[slug]` | Vehicle details (with Watch video) | Static + dialog |
-| `/services` | All services | Static |
-| `/services/[service]` | Service details (guides, concierge, chauffeur transfers and the rest) | Static |
-| `/tailor-made` | Tailor-made journeys and planning form | Static + form |
-| `/offers` | Offers | Static, short revalidation |
-| `/journal`, `/journal/[slug]` | Journal | Static |
-| `/about`, `/reviews`, `/contact`, `/faq` | Supporting pages | Static |
-| `/journey` | My Journey board | Client |
-| `/trip` | My Trip | Server, signed in |
-| `/checkout/[reference]` | On-site payment for a booking or service order | Server, never cached, `noindex` |
-| `/pay/[token]` | On-site payment link (balance, confirmed requests, quotes) | Server, never cached, `noindex` |
-| `/legal/[page]` | Terms, privacy, cancellation, weather policy, licence | Static |
+| `/` | Home | Built |
+| `/activities` | All activities. Filters: `?category=ocean`, `island` or `sky`, `&sub=[sub-category]`, `?moment=[occasion]` | Built |
+| `/activities/[slug]` | Activity details | Built |
+| `/ocean` | Ocean | Redirect → `/activities?category=ocean` |
+| `/island` | Island | Redirect → `/activities?category=island` |
+| `/sky` | Sky (coming soon) | Redirect → `/activities?category=sky` |
+| `/ocean/[slug]` | Activity (old address) | Redirect → `/activities/[slug]` |
+| `/experiences` | All activities (old address) | Redirect → `/activities` |
+| `/moments/[occasion]` | Signature Moment | Redirect → `/activities?moment=[occasion]` |
+| `/stays` | Stays: coming soon, with launch sign-up | Built |
+| `/stays/[slug]` | Stay (none) | Redirect → `/stays` |
+| `/transport` | Fleet, private transport, airport transfer booking | Built |
+| `/transport/[slug]` | Vehicle (none) | Redirect → `/transport` |
+| `/services` | Services (removed) | Redirect → `/` |
+| `/services/airport-transfers` | Airport transfer (moved) | Redirect → `/transport` |
+| `/services/[slug]` | Service (removed) | Redirect → `/` |
+| `/offers` | Offers | Built |
+| `/about` | About | Built |
+| `/contact` | Contact | Built |
+| `/legal/terms` | Terms | Built |
+| `/legal/privacy` | Privacy | Built |
+| `/legal/cancellation` | Cancellation | Built |
+| `/cart` | Cart and booking details | Built (private) |
+| `/checkout/[token]` | On-site payment for a new booking | Built (private) |
+| `/pay/[token]` | On-site payment link (balance, confirmed requests) | Built (private) |
+| `/booking/confirmation/[token]` | Booking confirmation | Built (private) |
+| `/booking/receipt/[token]` | Receipt | Built (private) |
+| `/booking/requested` | Request received | Built (private) |
+| `/admin` | Admin (planners only) | Built (private) |
+| `/find-your-day` | Guided finder | Later |
+| `/tailor-made` | Tailor-made planning form | Later |
+| `/journal` | Journal | Later |
+| `/reviews` | Reviews | Later |
+| `/faq` | FAQ | Later |
+| `/journey` | My Journey | Later |
+| `/trip` | My Trip | Later |
+
+The `sitemap.xml` lists `/`, `/activities`, `/stays`, `/transport`, `/offers`, `/about`, `/contact` and each finished activity. An activity is left out while it has any TBC value. Private pages are disallowed in `robots.txt` and marked `noindex`. The e2e tests check every route above, and every internal link on the site.
 
 A sitemap, structured data (section 13.9) and canonical and `hreflang` links between languages are generated automatically.
 
@@ -1148,20 +1104,20 @@ A sitemap, structured data (section 13.9) and canonical and `hreflang` links bet
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│  PrimaLuxGo         OCEAN  ISLAND  SKY  STAYS  TRANSPORT  MORE ▾   EN | FR  Rs ▾  ♡  [Reserve] │
+│  PrimaLuxGo         ACTIVITIES  STAYS  TRANSPORT  OFFERS  ABOUT  CONTACT   [Reserve now]      │
 │  PRIVATE MAURITIUS                                                       (WhatsApp icon + number) │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - Left: `<Logo variant="wordmark" />`.
-- Centre: Ocean, Island, Sky, Stays, Transport, then **More** (Services, Find your day, Signature Moments, Tailor-made, Offers, Journal, About, Contact). **Services** may also sit in the main row on desktop if space allows.
+- Centre: Activities, Stays, Transport, Offers, About, Contact. There is no Services item. The Sky collection is reached from Activities.
 - Right: language switch, currency switch, My Journey heart with count, a **Reserve** button (opens the Find-a-day dialog or goes to `/experiences`) and a visible **WhatsApp** link ("Speak to a Planner").
 - On Home it sits over the hero, transparent, with cream text; after 80px of scroll it becomes `cream` with a 1px `rule` bottom border and reef text.
 - Phone: wordmark left; hamburger right; a full-screen navy menu with script links; a floating **Speak to a Planner** WhatsApp button bottom-right and a sticky **Reserve** bar on activity pages.
 
 ### 11.2 Footer
 
-Navy band, three columns on desktop: reversed lockup with slogan in script; link columns (Collections: Ocean, Island, Sky, Signature Moments, Stays, Transport, Services; Plan; Company; Legal); contact (WhatsApp, email, hours and languages of planners). Under it a gold double rule, the seal turning slowly, and the licence line ("Tourism licence no. [placeholder]"). A language and currency switch repeats.
+Navy band, three columns on desktop: reversed lockup with slogan in script; link columns (Collections: Ocean, Island, Sky, All activities; Arrange: Stays, Transport, Offers; Company: About, Contact, Terms, Privacy, Cancellation); a Speak to a Planner button. Under it a gold double rule and the licence line ("Tourism licence no. [placeholder]").
 
 ### 11.3 Page frame
 
@@ -1194,7 +1150,7 @@ Navy band, three columns on desktop: reversed lockup with slogan in script; link
 ├────────────────────────────────────────────────────────────────┤
 │ 8  ISLAND ATLAS teaser                                         │
 ├────────────────────────────────────────────────────────────────┤
-│ 9  FRAMED GALLERY (every picture links to its activity or stay)│
+│ 9  FRAMED GALLERY (every picture links to its activity)        │
 ├────────────────────────────────────────────────────────────────┤
 │ 10 PLANNERS and GUEST QUOTES                                   │
 ├────────────────────────────────────────────────────────────────┤
@@ -1209,10 +1165,10 @@ Navy band, three columns on desktop: reversed lockup with slogan in script; link
 | 3 | Trust strip | Licence number, rating with review count, "Private, never shared" line, and three steps in caps: **CHOOSE · PERSONALISE · RELAX**. Gold double rule above | `siteSettings`, reviews summary |
 | 4 | Arch doorways | Three arch plates (`ArchOcean`, `ArchIsland`, `ArchSky`) in a row (stack on phone). Under each: script name, one-line promise, "Explore Ocean". Hover: the scene inside the arch animates a little (waves drift, clouds move) and the gold frame brightens | `collection` |
 | 5 | Today in Mauritius | Navy strip: sea state, wind, air temperature, sunrise and sunset, and a "Best pick today" experience link. Sky-stage colour matches the time of day in Mauritius (Indian/Mauritius). Falls back to a static line if the API fails | Weather route, section 13.6 |
-| 6 | Signature Moments | Four tall tiles: Romance, Family, Celebrations, Adventure, each with a photo, script title and short line. Link to `/moments/[occasion]`. Under the tiles, an **Also from PrimaLuxGo** row of small cards for Stays, Transport and each service (Private Guides, Concierge, Chauffeur Transfers), each linking to its listing or details page | `signatureMoment`, `service` |
+| 6 | Signature Moments | Four tall tiles (Romance, Family, Celebrations, Adventure) linking to `/activities?moment=[occasion]`. Shown only once activities are assigned to an occasion. Under it, an **Also from PrimaLuxGo** row of buttons for Stays (coming soon) and Transport | `signatureMoment` |
 | 7 | Offers | Up to 3 invitation cards: photo, script headline, "From Rs ...", valid dates, and a **Reserve** button that opens the activity page with the reserve panel open (section 13.1) | `offer` |
 | 8 | Atlas teaser | `AtlasMap` at about 60 percent width, a short paragraph and a button **Explore the island** to `/experiences`. Place dots are clickable; routes draw in on enter | `AtlasMap` |
-| 9 | Gallery | Framed grid (masonry with `small`, `wide` and `tall` tiles). **Every tile is a link** to its activity (or stay). Hover: gold inner frame fades in, caption slides up ("Private Catamaran Day · Ocean"). Keyboard focusable. 9 to 12 tiles on Home, link "See all experiences" | `galleryTile` |
+| 9 | Gallery | Framed grid. **Every tile is a link** to its activity. Hover: gold inner frame fades in, caption slides up. Keyboard focusable. Up to 9 tiles on Home, link "See all activities" | activities |
 | 10 | Planners and quotes | Two or three planner portraits with languages and a **Speak to [name]** link; below, a slow quote slider in script (`t-quote`) with guest first name and country | `person`, `review` |
 | 11 | Tailor-made band | Navy band: "Tell us your dates and we will arrange the rest." Buttons **Plan my trip** (form) and **WhatsApp**. Then the footer | |
 
@@ -1222,7 +1178,7 @@ Navy band, three columns on desktop: reversed lockup with slogan in script; link
 2. Beside or below the map: a list of experiences for the chosen area (updates on dot click; default shows all).
 3. Filters: collection (Ocean, Island, Sky), who is coming, mood (Calm, Thrill, Romance, Celebrate, Family, Discover), duration, instant or request, best this month.
 4. Result cards use the same `ExperienceCard` as the collection pages (12.3). This page lists **all activities** from Ocean, Island and Sky.
-5. A band under the results: "Looking for a guide, a chauffeur or a concierge?" with a link to **`/services`** and three small service cards, so that activities and services are always reachable from each other.
+5. A band under the results: "Need to get there?" with a link to **`/transport`**, so that activities and transport are reachable from each other.
 
 ### 12.3 Collection page (`/ocean`, `/island`, `/sky`)
 
@@ -1273,7 +1229,7 @@ A scroll-told story in **14 chapters**. A **Quick view / Immersive** toggle (top
 | 9 | Weather and Plan B | `WeatherPlanB` | Best months bar, sea conditions today, what happens if weather turns | Small animated sea-state gauge |
 | 10 | Where | `RouteMap` | Atlas-style illustrated map with pickup areas and the route | Route line draws itself |
 | 11 | Included and not included | `IncludedColumns` | Two columns | Static |
-| 12 | Make it yours | `AddOns` | Add-on cards: photographer, champagne and cake, flowers, drone video, **vehicle** | Totals update live. The **vehicle** card opens the pop-up (13.4) |
+| 12 | Make it yours | `AddOns` | Add-ons the owner has priced; **Add private transport** (vehicle, pickup, drop-off); **Add an airport transfer** (13.4) | Totals update live |
 | 13 | Voices | `Reviews` | Verified reviews for this experience, with guest photos | Slow carousel |
 | 14 | Reserve | `ReservePanel` | Availability calendar, guests, tier, live price, then **pay on our checkout** (deposit or full) or send a request | Open dates glow; see 13.1 and 13.3 |
 
@@ -1281,55 +1237,31 @@ Extras on every activity page: save to My Journey, send to a travel partner on W
 
 **Desktop layout of chapter 14 and the sticky panel:** from chapter 3 on, a right-hand sticky booking panel (price from, tier, date, guests, **Reserve now**, **Speak to a Planner**). On phones this becomes a bottom bar that expands to a sheet.
 
-### 12.5 Stays (`/stays` and `/stays/[slug]`)
+### 12.5 Stays (`/stays`): coming soon
 
-Listing:
+The page and the menu item stay. The page is a branded coming-soon state:
 
-1. Hero: "Where you stay", short intro, a calm photo or film.
-2. Filters: area, type (resort, boutique hotel, villa, apartment), price from.
-3. `StayCard` grid: photo, kicker (area and type), script name, tagline, "From Rs x per night", **View stay** button, heart. Cards use the same invitation style as activity cards.
-4. Band: "Stay anywhere. We will arrange the rest." with a link to Transport and a note that the hotel you choose can be reused in the vehicle pop-up.
+1. Kicker "Stays", script heading "Coming soon", one line saying that stays are coming soon.
+2. The island arch plate.
+3. Optional: **Hear when we launch**. One email field, one sentence ("We will email you once, when stays launch. Nothing else."), stored in `launch_signups`, listed in the admin under Enquiries where planners can remove an address. Asking twice changes nothing.
+4. A **Speak to a Planner** button.
 
-Detail (`/stays/[slug]`):
-
-1. Hero gallery (5 to 8 photos or a film).
-2. Quick facts: area, type, price from, best for.
-3. **Watch:** the stay's YouTube video (`WatchSection`, 13.13).
-4. Overview and highlights, amenities list.
-5. **Nearby experiences** (`nearbyExperiences`) as `ExperienceCard`s with Book now.
-6. Enquiry: **Enquire about this stay** (form: dates, guests, message) or, when `enquiry.mode` is `partner-link`, a link out. WhatsApp always available.
-7. "Add a private transfer" link opens the vehicle pop-up with this stay preselected as the hotel.
-
-Accommodation is enquiry-based; there is no online payment for stays at launch. The checkout (13.3) is built so an optional deposit can be switched on for a stay later without new pages.
+There are **no listings, prices, filters, enquiry forms or booking links**, and nothing describes accommodation. `/stays/[slug]` redirects to `/stays`. The page is driven by the Stays category status, so stays can be brought back without new pages.
 
 ### 12.6 Transport (`/transport`)
 
-Mainly for display; transport is sold as an add-on to activities.
+1. Hero: "Getting there", one line: book an airport transfer, or add private transport to any activity.
+2. **Our vehicles:** two plates. **Toyota Voxy**, 4 to 5 passengers. **Toyota Hiace 15-seater van**, 15 passengers. Nothing else is shown.
+3. **Private transport with an activity:** a short explainer and a button to the activities.
+4. **Airport transfer** (`#reserve`): the booking panel for Sir Seewoosagur Ramgoolam International Airport (fields in 13.4). Pricing, ordering and checkout are as for any order.
 
-1. Hero: "Arrive in comfort", short intro, photo of the fleet.
-2. Short explainer: "Add a vehicle to any activity, or ask for one on its own."
-3. `VehicleCard` grid: photo, name, class, seats, luggage, driver (chauffeur or self-drive), "From Rs x per transfer / per day", buttons **Details** (opens the vehicle page) and **Choose vehicle**.
-4. **Choose vehicle** opens the same `VehicleAddOnDialog` (13.4), used here without an activity ("on its own") so the request goes to a planner.
-5. Band: how it works in three steps (choose, tell us your hotel and dates, a planner confirms).
-6. FAQ (airport pickups, child seats, waiting time, fuel and tolls).
-
-**Vehicle details (`/transport/[slug]`)**, one page per vehicle:
-
-1. Hero gallery of the vehicle (`photos`), name in script, tagline.
-2. Specs: class, seats, large suitcases, driver (chauffeur or self-drive), "From Rs x per transfer / per day".
-3. **Watch:** the vehicle's YouTube video (13.13).
-4. Overview and notes (`overview`, `notes`): comfort, child seats, airport meet and greet.
-5. How it is sold: as an add-on to any activity, or on its own as a request. A planner confirms, then the guest pays through an on-site payment link (13.3).
-6. Primary button **Choose this vehicle** (opens `VehicleAddOnDialog` with this vehicle preselected); secondary **Speak to a Planner**.
-7. Related: activities that pair well with a private vehicle (`ExperienceCard`s) and the Chauffeur Transfers service.
+There are no vehicle pages. The page makes no promise that has not been confirmed: no vehicle features, meet and greet, waiting time or flight tracking.
 
 ### 12.7 Other pages
 
 | Page | Layout |
 |---|---|
 | **Signature Moment** | Hero, intro, grid of the experiences in that occasion (ExperienceCards), a suggested day timeline, quote |
-| **Services index** (`/services`) | Hero "Everything we arrange", filter by category (guides, concierge, chauffeur, photography, planning), `ServiceCard` grid (photo, kicker, script name, tagline, "From Rs x", **View service** and **Book** / **Request** / **Enquire**), a band linking to Transport and to Tailor-made |
-| **Service details** (`/services/[service]`) | 1 Hero (photo or film, name in script, tagline). 2 Overview and highlights. 3 **Watch**: the service's YouTube video (13.13). 4 Options with "From Rs x" and unit. 5 Included and not included. 6 Related activities and vehicles (the chauffeur page links to `/transport`). 7 FAQ. 8 **Book / Request / Enquire** by `bookingMode`: `instant` opens the on-site checkout (13.3); `request` sends the request, a planner confirms and an on-site payment link follows; `enquiry` sends a form and a planner replies with a quote. WhatsApp always available |
 | **Tailor-made** | Sample itineraries as horizontal day strips; the **Plan my trip** form (dates, guests, occasion, hotel, interests, budget band, contact) |
 | **Offers** | Invitation cards grid with valid dates and badges |
 | **Journal** | Wide hero, article cards with coast, season, occasion filters; article page has a narrow text column with inline experience cards |
@@ -1353,13 +1285,13 @@ Mainly for display; transport is sold as an add-on to activities.
 
 1. `?book=1#reserve` opens the panel and focuses the date picker.
 2. **Step 1:** date (calendar shows only open departures, which glow), guests, tier, live price (MUR with converted display).
-3. **Step 2:** personal touches: hotel (select from Stays or type), pickup time, dietary needs, occasion, add-ons (including the vehicle add-on, see 13.4).
+3. **Step 2:** personal touches: dietary needs, occasion, add-ons, and optionally **Add private transport** and **Add an airport transfer** (13.4).
 4. **Step 3:** contact details, then:
    - `instant`: the booking is saved as `pending-payment` and the guest lands on **our own checkout page** `/checkout/[reference]` to pay a deposit or in full (13.3). On payment the booking is confirmed.
    - `request`: submit the request. The planner confirms within `confirmWithinHours`. Payment is taken only after confirmation, through an **on-site payment link** (`/pay/[token]`) sent by email and WhatsApp (or captured as a hold if the provider supports it).
 5. Confirmation screen: `TicketStub` plate, reference, what happens next, add to calendar, WhatsApp the planner.
 
-**Services and vehicles** follow the same pattern with their own forms: `POST /api/service-request` for services and `POST /api/vehicle-request` for vehicles (13.4). Fixed-price services (`bookingMode: instant`) go straight to `/checkout/[reference]`; the rest wait for a planner and then use `/pay/[token]`.
+**Transport and airport transfers** are lines of the same order (13.4). A transfer booked on its own uses the same cart, checkout and payment links.
 
 **Rules:** the Reserve panel never loses the guest's choices on reload (stored in `sessionStorage`). If availability or payment fails, the guest can still send a **request** (never a dead end).
 
@@ -1384,7 +1316,6 @@ export type BookingInput = {
   pickupTime?: string;
   notes?: string;
   addOns: { kind: string; priceMur: number }[];
-  vehicleAddOn?: VehicleAddOnInput; // see 13.4
   contact: { name: string; email: string; phone?: string; country?: string; locale: "en" | "fr" };
   mode: "instant" | "request";
 };
@@ -1429,20 +1360,6 @@ export const bookings = pgTable("bookings", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const vehicleRequests = pgTable("vehicle_requests", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  bookingId: uuid("booking_id"),                    // null when requested on its own
-  vehicleSlug: text("vehicle_slug").notNull(),
-  hotel: text("hotel").notNull(),
-  dateFrom: date("date_from").notNull(),
-  dateTo: date("date_to").notNull(),
-  pickupTime: text("pickup_time"),
-  notes: text("notes"),
-  status: text("status").notNull().default("requested"),   // requested | confirmed | declined
-  contact: jsonb("contact"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 export const journeyItems = pgTable("journey_items", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").notNull(),
@@ -1471,11 +1388,10 @@ Set with `PAYMENT_MODE` (section 8.3). The `mock` provider implements both so th
 |---|---|---|---|
 | Activity, `instant` | Straight after the reserve flow | Deposit (default 30 percent) or in full | `/checkout/[reference]` |
 | Activity, `request` | After a planner confirms | Deposit or in full | `/pay/[token]` |
-| Service, `instant` (fixed price) | Straight after the form | In full | `/checkout/[reference]` |
-| Service, `request` or `enquiry` | After a planner confirms or quotes | The confirmed amount | `/pay/[token]` |
-| Vehicle add-on | With its activity booking. A vehicle requested on its own is paid after a planner confirms | Confirmed price | `/checkout/[reference]` or `/pay/[token]` |
+| Airport transfer, or any order with a transfer | With the order when every line is priced and the transfer is instant book; otherwise after a planner confirms | The confirmed amount | `/checkout/[token]` or `/pay/[token]` |
+| Private transport | With its activity, in the same order | Part of the order total | `/checkout/[token]` or `/pay/[token]` |
 | Balance | Link sent 7 days before the activity | Remaining amount | `/pay/[token]` |
-| Stay | Enquiry only at launch | None | Optional later through the same pages |
+| Stay | Coming soon: nothing to book | None | None |
 
 `/pay/[token]` uses a random single-purpose token (32 bytes, URL-safe, expires, stored hashed). It is the same payment panel as `/checkout/[reference]`.
 
@@ -1506,8 +1422,8 @@ Add to the Drizzle schema (next to the tables in 13.2):
 ```ts
 export const payments = pgTable("payments", {
   id: uuid("id").defaultRandom().primaryKey(),
-  kind: text("kind").notNull(),                       // booking | service | vehicle | stay
-  refId: uuid("ref_id").notNull(),                    // id in bookings, service_requests or vehicle_requests
+  kind: text("kind").notNull(),                       // booking
+  refId: uuid("ref_id").notNull(),                    // id in bookings
   purpose: text("purpose").notNull(),                 // deposit | balance | full
   amountMur: integer("amount_mur").notNull(),
   status: text("status").notNull().default("created"),// created | paid | failed | refunded
@@ -1519,26 +1435,13 @@ export const payments = pgTable("payments", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const serviceRequests = pgTable("service_requests", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  reference: text("reference").notNull().unique(),
-  serviceSlug: text("service_slug").notNull(),
-  optionName: text("option_name"),
-  date: date("date"),
-  guests: integer("guests"),
-  message: text("message"),
-  status: text("status").notNull().default("requested"),  // requested | quoted | confirmed | cancelled
-  quotedMur: integer("quoted_mur"),
-  contact: jsonb("contact").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
 ```
 
 **Checkout page flow (`/checkout/[reference]`, server component):**
 
 1. Load the booking or service order by `reference`. If it is already paid, show the confirmation.
 2. Create or reuse a pending `payments` row and call `createCheckout` through `POST /api/payments/create`.
-3. Render the page: left, the **summary** (what is being paid for, date, guests, tier, vehicle add-on, amount in MUR with the converted display amount as information, deposit and balance dates); right, the **`PaymentPanel`** (embedded form, or the **Pay securely** button in redirect mode). Under it: "Payments are processed securely. We never see or store your card details." and **Speak to a Planner**.
+3. Render the page: left, the **summary** (what is being paid for, date, guests, add-ons, transport and transfers, amount in MUR with the converted display amount as information, deposit and balance dates); right, the **`PaymentPanel`** (embedded form, or the **Pay securely** button in redirect mode). Under it: "Payments are processed securely. We never see or store your card details." and **Speak to a Planner**.
 4. When the vendor reports completion in the browser, `PaymentPanel` polls `GET /api/payments/status?reference=` every 2 seconds for up to 60 seconds. **The webhook is the source of truth**: only the webhook marks a payment paid. If the webhook has not arrived after 60 seconds, show "We are confirming your payment. You will receive an email shortly" (never "failed").
 5. On `paid`: show the confirmation screen (`TicketStub`), send the email with the invoice, and confirm the booking.
 
@@ -1583,7 +1486,7 @@ export function PaymentPanel({ session, title, payLabel, onSettled }: Props) {
 - `mips.ts` and `mobipaid.ts` are stubs with `TODO` markers until the owner selects a vendor and supplies credentials and API documentation. **Do not guess endpoints, script URLs or field names.**
 - Amounts are charged in MUR unless the vendor supports other currencies. The site displays other currencies for information only.
 - Webhook at `/api/webhooks/payments`: verify the signature, make the handler **idempotent** (keyed by `providerRef`), then mark the `payments` row `paid`, confirm the booking or service order, send the email and invoice.
-- Deposit rule (default): 30 percent at booking, balance 7 days before; configurable per experience. Service and vehicle payments are full amount unless a planner sets a deposit when confirming.
+- Deposit rule (default): 30 percent at booking, balance 7 days before; configurable per experience. A planner may set a deposit or the full amount when confirming a request.
 - **Never store card data and never post card numbers to our server.** Use only the vendor's embedded fields, iframe or hosted page.
 - Failure paths: a declined or abandoned payment returns to the same page with a clear message and a retry button. An `instant` booking left in `pending-payment` is released after 30 minutes. Every failure screen offers **Send as a request instead** and **Speak to a Planner** (never a dead end).
 - Refunds are issued from the planner back office through `refund()` and recorded on the `payments` row.
@@ -1593,107 +1496,36 @@ export function PaymentPanel({ session, title, payLabel, onSettled }: Props) {
 
 Vendor notes gathered so far (from public pages, to be confirmed in writing): MIPS publishes monthly plans from Rs 730 to Rs 2,200 per month (cheaper on 12 and 24 month terms); MobiPaid's pricing page that was readable lists no setup or monthly fees but was the Zimbabwe version, so Mauritius pricing is unconfirmed.
 
-### 13.4 Vehicle add-on pop-up
+### 13.4 Private transport and airport transfers
 
-Every activity with `supportsVehicleAddOn: true` has a **vehicle** add-on card in chapter 12 and in step 2 of the reserve flow. Selecting it opens the pop-up. The Transport page opens the same pop-up.
+Replaces the vehicle pop-up. There are **two vehicles only**, offered in both flows, each shown with its passenger capacity:
 
-**Fields (in this order):**
+| Vehicle | Capacity shown |
+|---|---|
+| Toyota Voxy | 4 to 5 passengers (up to 5) |
+| Toyota Hiace 15-seater van | 15 passengers |
 
-| Field | Control | Rules |
-|---|---|---|
-| Vehicle | Visual picker of `vehicle` cards (photo, name, seats, luggage, "from" price). One selected. Preselected when opened from a vehicle card | Required. Disable vehicles whose `seats` is less than the party size |
-| Hotel | Combobox: type to search our **Stays**, or choose **"Another hotel or address"** and type it | Required. Stores `stayId` when chosen from the list, plus the display name |
-| Dates | Date range: **From** and **To** (default: the activity date for both, a single-day transfer) | Required. From must not be in the past. To must not be before From |
-| Pickup time | Time select, 15-minute steps | Optional. Defaults to the activity's pickup time minus 30 minutes |
-| Notes | Textarea | Optional (child seats, flight number, luggage) |
+A vehicle that is too small for the party is disabled and marked "too small for your party". For more than 15 passengers a planner arranges transport, and the page says so.
 
-**Behaviour:**
+**Add private transport (every activity).** Optional, in the booking panel. Fields: vehicle; pickup location (a search of listed hotels, areas and coasts, with free text; if the text is not recognised, the guest may pick the area it is in); "Drop me off somewhere else" (default: the pickup) with its own location. The vehicle collects the guest, takes them to where the activity starts and brings them back.
 
-- Opens as a centred dialog on desktop and a bottom sheet on phones. Focus moves to the first field; `Esc` closes; focus returns to the add-on card.
-- Backdrop `abyss` at 55 percent; panel `paper` with the gold inner frame; title in script "Add a private vehicle".
-- Live summary at the bottom: vehicle, hotel, dates, and "from Rs x" (per transfer or per day, from the vehicle data). Text: "A planner confirms availability and the final price."
-- Buttons: **Add to my booking** (primary) and **Cancel**. When opened from the Transport page without an activity the primary button reads **Send request** and asks for name, email and phone as well.
-- On add, the add-on card shows a tick, the vehicle name and **Edit**; the reserve panel total shows the price as "from" with a note.
+**Airport transfer (Transport page, or from an activity's panel or the cart).** Fields: direction (arrival, departure or return); vehicle; flight number and date and time for each direction; destination or pickup hotel (a return defaults the departure pickup to the arrival hotel); number of guests; number of bags.
 
-**Data shape:**
+**Pricing.**
 
-```ts
-import { z } from "zod";
+- All prices live in `data/transport.json` and nowhere else: rupees, **per vehicle**, by journey and pickup zone. The zones are North, North West, West, South West, South, South East, East and Central coasts, and the file maps areas and (optionally) hotels to a zone. An activity price covers collection, the journey to the activity start and the journey back.
+- `exchangeRates` convert to euros for charging; pound and dollar are shown for information.
+- The price comes from a pure, tested function (`lib/transport/pricing.ts`): activity or journey, vehicle, pickup zone, optional drop-off zone, party size, giving a price or **needs confirmation**.
+- No price is shown until the pickup is set. If a price is missing, the vehicle is too small, the drop-off is in another zone or the euro rate is unset, the line reads **Price to be confirmed by a planner** and the whole order becomes **Request to book**. Nothing is guessed.
+- Everything is TBC until the owner fills in the file.
 
-export const vehicleAddOnSchema = z.object({
-  vehicleSlug: z.string().min(1),
-  stayId: z.string().optional(),
-  hotelName: z.string().min(2, "Tell us where you are staying"),
-  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  pickupTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-  notes: z.string().max(500).optional(),
-}).refine((v) => v.dateTo >= v.dateFrom, { path: ["dateTo"], message: "The end date cannot be before the start date" });
+**One order.** The summary and the bill list, in order: the activity, the add-on activity of a package, the package saving, add-ons, private transport, airport transfers and the total. Transport and transfers are lines of the same booking, paid with it. If the activity is a request, the whole order is a request. A planner prices unconfirmed lines in the admin before sending the payment link.
 
-export type VehicleAddOnInput = z.infer<typeof vehicleAddOnSchema>;
-```
-
-**Component skeleton** (`src/components/booking/VehicleAddOnDialog.tsx`, uses Radix Dialog, react-hook-form and the schema above):
-
-```tsx
-"use client";
-import * as Dialog from "@radix-ui/react-dialog";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { vehicleAddOnSchema, type VehicleAddOnInput } from "@/lib/booking/vehicle";
-
-type Props = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  vehicles: { slug: string; name: string; seats: number; luggage: number; photo: string; fromMur: number }[];
-  stays: { id: string; name: string }[];
-  partySize: number;
-  defaultDate?: string;
-  initialVehicleSlug?: string;
-  initialStayId?: string;
-  standalone?: boolean;                 // true on /transport: adds contact fields and sends a request
-  onSubmit: (value: VehicleAddOnInput) => void | Promise<void>;
-};
-
-export function VehicleAddOnDialog(p: Props) {
-  const form = useForm<VehicleAddOnInput>({
-    resolver: zodResolver(vehicleAddOnSchema),
-    defaultValues: {
-      vehicleSlug: p.initialVehicleSlug ?? "",
-      stayId: p.initialStayId,
-      hotelName: p.stays.find((s) => s.id === p.initialStayId)?.name ?? "",
-      dateFrom: p.defaultDate ?? "",
-      dateTo: p.defaultDate ?? "",
-    },
-  });
-  return (
-    <Dialog.Root open={p.open} onOpenChange={p.onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-panel" aria-describedby="vehicle-help">
-          <Dialog.Title className="t-h3">Add a private vehicle</Dialog.Title>
-          <p id="vehicle-help" className="t-small">Choose a vehicle, tell us where you are staying and for which dates. A planner confirms availability and the final price.</p>
-          <form onSubmit={form.handleSubmit(p.onSubmit)} className="grid gap-5">
-            {/* 1. VehiclePicker  2. HotelCombobox  3. DateRange  4. PickupTime  5. Notes  6. Summary */}
-            <div className="flex gap-3">
-              <button type="submit" className="btn-primary">{p.standalone ? "Send request" : "Add to my booking"}</button>
-              <Dialog.Close className="btn-secondary" type="button">Cancel</Dialog.Close>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-```
-
-Translate all strings with `next-intl` (do not leave English literals in the final component).
-
-**API:** `POST /api/vehicle-request` validates with `vehicleAddOnSchema` (plus contact when standalone), writes `vehicle_requests`, emails the guest and planners. When attached to a booking, the add-on travels inside `BookingInput.vehicleAddOn` and is written to `vehicle_requests` with the `bookingId`.
+**Not stated.** The site does not mention vehicle features, meet and greet, waiting time or flight tracking.
 
 ### 13.5 Gallery links
 
-- The Home gallery renders `galleryTile` documents. Each tile is a single `<a>` to the target's page (activity or stay); the caption names the target. The CMS requires a target (9.6).
+- The Home gallery renders `galleryTile` documents. Each tile is a single `<a>` to the activity's page; the caption names the target. The CMS requires a target (9.6).
 - A Playwright test loads Home and fails if any gallery tile lacks an `href` or leads to a 404.
 
 ### 13.6 Today in Mauritius (weather and sea)
@@ -1740,15 +1572,15 @@ Scoring (client-side, from CMS data): filter out experiences that do not suit th
 | Season bar | A months strip: best (`reef` fill), good (`glass`), avoid (`rule`, striped). Site-wide **Best this month** on Home and collection pages |
 | Compare | Heart-style "Compare" toggle on cards; a bottom drawer shows 2 or 3 experiences side by side (price, duration, intensity, included) |
 | My Journey | Hearts save experiences; a board arranges them into days; notes; share link; send to planner. Local storage first, database when signed in |
-| Search | Command-style search with suggestions across experiences, stays, guides, services (Postgres full text) |
+| Search | Command-style search with suggestions across experiences (Postgres full text). Not built in the MVP |
 | Currency | MUR base; display EUR, GBP, USD, ZAR using daily rates from `/api/fx` (cache 24 hours). Always show the MUR amount on the checkout |
 | Language | `/en` and `/fr`, language switch keeps the page; `hreflang` set |
 
 ### 13.9 SEO and structured data
 
 - Per-page title and description from the CMS `seo` fields (localised); fall back to name and tagline.
-- JSON-LD: `TouristTrip` or `Product` plus `Offer` on activity pages; `LodgingBusiness` on stays; `Service` on service pages; `Product` on vehicle pages; `VideoObject` on a details page only when the owner has supplied the video's upload date; `AggregateRating` and `Review` only when real verified reviews exist; `Organization` and `WebSite` on Home.
-- `sitemap.ts` lists every published route in both languages; `robots.ts` blocks `/studio`, `/trip`, `/checkout`, `/pay`, `/api`.
+- JSON-LD: `TouristTrip` plus `Offer` on activity pages (the offer only once a real price exists); `VideoObject` on a details page only when the owner has supplied the video's upload date; `AggregateRating` and `Review` only when real verified reviews exist; `Organization` and `WebSite` on Home.
+- `sitemap.ts` lists the routes named in section 10; `robots.ts` blocks `/admin`, `/api`, `/cart`, `/checkout`, `/pay` and `/booking`.
 - Canonical URL and `hreflang` alternates on every page. Open Graph image from `opengraph-image.tsx`.
 - Image `alt` text in the active language.
 
@@ -1772,7 +1604,7 @@ Planners can mark a departure as **weather hold**. The guest then sees on My Tri
 
 ### 13.13 Watch section (YouTube video on every details page)
 
-**Where:** activity pages (chapter 5), stay pages, vehicle pages and service pages. One video per page, supplied by the owner as a YouTube link in the CMS (`youtubeVideo`, 9.7). A French link (`urlFr`) is used on `/fr` when present.
+**Where:** activity pages (chapter 5). One video per page, supplied by the owner as a YouTube link in the CMS (`youtubeVideo`, 9.7). A French link (`urlFr`) is used on `/fr` when present.
 
 **How it behaves:**
 
@@ -1917,10 +1749,9 @@ Build in this order of reuse. Props shown are the contract; add optional props o
 | `Plate` | `children`, `framed?` | Paper card with gold inner frame |
 | `Divider` | `kind: "sun" \| "rays" \| "waves"` | Plates in Appendix A |
 | `ExperienceCard` | `experience`, `showBookNow = true` | Spec in 12.3. Two buttons: Discover and Book now |
-| `StayCard` | `stay` | 12.5 |
-| `VehicleCard` | `vehicle`, `onChoose` | 12.6. Buttons Details and Choose vehicle |
-| `ServiceCard` | `service` | 12.7. Photo, category kicker, script name, tagline, "From Rs x", View service and Book / Request / Enquire |
-| `WatchSection` | `video`, `locale`, `heading` | 13.13. Server component; renders nothing without a valid link. Used on activity, stay, vehicle and service pages |
+| `VehicleChoice` | `name`, `value`, `guests`, `onChange` | 13.4. The two vehicles with their capacity |
+| `AirportPanel`, `AirportFields` | `slug`, `config`, `instant` | 13.4. The airport transfer fields and live price |
+| `WatchSection` | `video`, `locale`, `heading` | 13.13. Server component; renders nothing without a valid link. Used on activity pages |
 | `YouTubeEmbed` | `videoId`, `title`, `posterUrl?`, `startSeconds?` | 13.13. Facade first; iframe on `youtube-nocookie.com` only after press |
 | `GalleryGrid` | `tiles` | Each tile is one link (13.5) |
 | `AtlasMap` | `hotspots`, `onSelect`, `interactive` | 6.3. Keyboard accessible dots (buttons) |
@@ -1931,13 +1762,12 @@ Build in this order of reuse. Props shown are the contract; add optional props o
 | `PackYourBag` | `items` | Chapter 8; send by email or WhatsApp |
 | `WeatherPlanB` | `text`, `months`, `today` | Chapter 9 |
 | `RouteMap` | `svgPath`, `pickupAreas` | Chapter 10; uses `.draw` |
-| `AddOns` | `addOns`, `value`, `onChange`, `onVehicle` | Chapter 12 |
+| `AddOns` | `addOns`, `value`, `onChange`, `onTransport` | Chapter 12 |
 | `ReservePanel` | `experience`, `defaultOpen` | 13.1. Ends by sending the guest to the on-site checkout |
 | `PaymentPanel` | `session`, `title`, `payLabel`, `onSettled` | 13.3. Embedded card form, or the Pay securely button in redirect mode |
 | `CheckoutSummary` | `order` | 13.3. What is being paid for, amounts in MUR with converted display amount |
 | `PaymentStatus` | `reference` | 13.3. Polls the status route; shows paid, confirming or failed with retry |
 | `Calendar` | `days`, `value`, `onChange` | Open dates glow; keyboard grid navigation |
-| `VehicleAddOnDialog` | see 13.4 | |
 | `FindYourDay` | `experiences` | 13.7 |
 | `SeasonBar` | `best`, `good`, `avoid` | 13.8 |
 | `TodayStrip` | `data` | 12.1 section 5 |
@@ -1957,7 +1787,7 @@ Build in this order of reuse. Props shown are the contract; add optional props o
 - WCAG 2.2 AA. Semantic landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page.
 - All interactive art (Atlas dots, gallery tiles, tier cards, calendar days) is reachable by keyboard with a visible focus ring and an accessible name.
 - Decorative illustrations have `aria-hidden="true"`; meaningful ones have `role="img"` and an `aria-label` (see the board).
-- Dialogs trap focus, close on `Esc`, restore focus. The vehicle pop-up is a dialog.
+- Dialogs trap focus, close on `Esc`, restore focus.
 - Do not rely on colour alone (season bar uses fill plus label; calendar uses a ring plus text).
 - Respect `prefers-reduced-motion` and provide **Pause animation** for any looping scene.
 - Forms: visible labels, inline error messages, `autocomplete` attributes, no placeholder-only labels.
@@ -1975,10 +1805,10 @@ Build in this order of reuse. Props shown are the contract; add optional props o
 
 | Layer | Tool | Covers |
 |---|---|---|
-| Unit | Vitest | `money.ts` (conversion, rounding), vehicle schema, availability mapping, scoring in Find your day, `parseYouTubeId` (watch, youtu.be, shorts, embed, live, `m.` and `www.` hosts, bad hosts, wrong id length), webhook idempotency |
-| Component | Vitest + Testing Library | `ExperienceCard`, `VehicleAddOnDialog` validation and focus, `Calendar` keyboard |
-| End to end | Playwright | Home gallery tiles all link and resolve; card **Book now** opens the reserve panel; every item in the sitemap has a details page that loads; full booking flow with **on-site payment** using the mock provider in both `embedded` and `redirect` modes, including a failed payment and retry; a request-to-book payment link `/pay/[token]` works once and then expires; vehicle pop-up adds to booking; a service with `bookingMode: instant` reaches checkout; the Watch section shows the facade, makes **no request to YouTube before the press**, then loads an iframe whose host is `www.youtube-nocookie.com`; language switch; reduced-motion pages show finished state |
-| Accessibility | axe in Playwright | Home, collection, activity, stays, stay details, transport, vehicle details, services, service details, checkout |
+| Unit | Vitest | `money.ts` (conversion, rounding), the transport price function and the price file, availability mapping, scoring in Find your day, `parseYouTubeId` (watch, youtu.be, shorts, embed, live, `m.` and `www.` hosts, bad hosts, wrong id length), webhook idempotency |
+| Component | Vitest + Testing Library | `ExperienceCard`, `VehicleChoice` capacity rules, `Calendar` keyboard |
+| End to end | Playwright | Home gallery tiles all link and resolve; card **Book now** opens the reserve panel; every item in the sitemap has a details page that loads; full booking flow with **on-site payment** using the mock provider in both `embedded` and `redirect` modes, including a failed payment and retry; a request-to-book payment link `/pay/[token]` works once and then expires; private transport and an airport transfer are priced from the vehicle and pickup and carried through checkout; Stays shows only the coming-soon state; every internal link and every route in section 10 resolves; the Watch section shows the facade, makes **no request to YouTube before the press**, then loads an iframe whose host is `www.youtube-nocookie.com`; language switch; reduced-motion pages show finished state |
+| Accessibility | axe in Playwright | Home, collection, activity, stays, transport, checkout |
 | Visual | Playwright screenshots at 390 and 1440 | Home, collection, activity |
 | CMS | script (`check:content`, 9.9) | Fails if a published document has `placeholder: true`, a gallery tile has no target, a text field is missing French, or a video link is invalid or has no title. Warns (fails with `--strict` before launch) when a published activity, stay, vehicle or service has no video |
 
@@ -2016,22 +1846,22 @@ Each phase ends with something that can be shown and tested. Check the boxes in 
 - [ ] Home with all 11 sections, including the gallery whose every tile links (12.1, 13.5).
 - [ ] Three collection pages with `ExperienceCard` (**Book now** and **Discover**) and filters (12.3).
 - [ ] Immersive activity page with all 14 chapters (including Watch) and the sticky reserve bar (12.4), sky stages (7.4).
-- [ ] Stays listing and detail (12.5). Transport listing and **vehicle detail pages** (12.6).
-- [ ] **Services index and service detail pages** (12.7) and the Home "Also from PrimaLuxGo" row.
-- [ ] **`WatchSection` and `YouTubeEmbed`** (13.13) on every activity, stay, vehicle and service page.
+- [ ] Stays coming-soon page (12.5). Transport page with the fleet and the airport transfer (12.6).
+- [ ] The Home "Also from PrimaLuxGo" row (Stays, Transport).
+- [ ] **`WatchSection` and `YouTubeEmbed`** (13.13) on every activity page.
 - [ ] **On-site checkout** `/checkout/[reference]` with `PaymentPanel`, working end to end with the **mock provider** in embedded and redirect modes (13.3).
-- [ ] `VehicleAddOnDialog` and `/api/vehicle-request` (13.4).
+- [ ] Private transport and airport transfers in the booking flow (13.4).
 - [ ] Request-to-book flow end to end with the custom booking layer (13.1, 13.2) and emails.
 - [ ] About, Contact, FAQ, legal pages, 404.
 - [ ] SEO basics and structured data (13.9).
 
-**Done when:** a guest on a phone can browse Home, open a collection, open an activity, play its video, add a vehicle, open a service page, pay through the on-site checkout (mock provider) or send a booking request, and receive a confirmation email in their language.
+**Done when:** a guest on a phone can browse Home, open a collection, open an activity, play its video, add private transport, pay through the on-site checkout (mock provider) or send a booking request, and receive a confirmation email in their language.
 
 ### Phase 2: Payments and confirmation
 
 - [ ] Select the payment vendor (section 18), implement its adapter (embedded if the vendor allows it, otherwise redirect with automatic return), webhook and refunds.
 - [ ] Deposit and balance rules, on-site payment links `/pay/[token]` for confirmed requests and balances, confirmation screen with `TicketStub`.
-- [ ] Planner back office: departures calendar, confirm or decline requests and vehicle requests, mark weather hold.
+- [ ] Planner back office: departures calendar, confirm requests, mark weather hold.
 - [ ] Invoices (PDF) and vouchers.
 
 **Done when:** a guest can pay a deposit or the full amount **on our own checkout page** for an instant activity or service, and later through a payment link for a confirmed request; a refund works; planners manage everything without a developer.
@@ -2052,130 +1882,35 @@ Each phase ends with something that can be shown and tested. Check the boxes in 
 
 ---
 
-## 17. Seed content (placeholders)
+## 17. Seed content
 
-Use this to build and test before real content exists. Every item carries `placeholder: true`. Prices are placeholders from the business plan, not offers. Do not publish them. No real YouTube links exist yet: every item in the seed has `"video": { "pending": true }` (the three samples below omit it to stay short; add it when seeding). Use any public test video only on a local build, never in the seed.
+The seed is `supabase/seed.sql`: the 11 activities of 17.1 and the street food add-on. Every unsupplied value is TBC (empty), never a guess. The airport transfer record is created by a migration. There are no sample services, stays or vehicles.
 
-```json
-{
-  "experiences": [
-    {
-      "placeholder": true,
-      "slug": "private-catamaran-ile-aux-cerfs",
-      "collection": "ocean",
-      "subCategory": "Cruises and Charters",
-      "name": { "en": "Private Catamaran Day", "fr": "Journée privée en catamaran" },
-      "tagline": { "en": "The lagoon, privately yours", "fr": "Le lagon, rien que pour vous" },
-      "area": "east",
-      "quickFacts": { "durationMinutes": 420, "maxGuests": 6, "pickupIncluded": true, "languages": ["en", "fr"], "bookingMode": "request", "confirmWithinHours": 4, "freeCancellationHours": 72 },
-      "feeling": { "en": "You step aboard before the harbour wakes. The lagoon turns from slate to glass, and breakfast arrives on deck as the sun clears the hills.", "fr": "Vous montez à bord avant que le port ne s'éveille. Le lagon passe de l'ardoise au verre, et le petit déjeuner est servi sur le pont quand le soleil franchit les collines." },
-      "timeline": [
-        { "time": "08:30", "title": { "en": "Pickup from your hotel", "fr": "Prise en charge à votre hôtel" }, "skyMood": "dawn" },
-        { "time": "09:30", "title": { "en": "Welcome drink and boarding", "fr": "Boisson de bienvenue et embarquement" }, "skyMood": "morning" },
-        { "time": "10:15", "title": { "en": "The waterfall by boat", "fr": "La cascade en bateau" }, "skyMood": "morning" },
-        { "time": "11:30", "title": { "en": "Snorkelling over the reef", "fr": "Snorkeling sur le récif" }, "skyMood": "midday" },
-        { "time": "13:00", "title": { "en": "Lunch on board, anchored in the lagoon", "fr": "Déjeuner à bord, au mouillage dans le lagon" }, "skyMood": "midday" },
-        { "time": "14:30", "title": { "en": "Free time on the island beach", "fr": "Temps libre sur la plage de l'île" }, "skyMood": "golden" },
-        { "time": "16:00", "title": { "en": "Return and drive back to your hotel", "fr": "Retour et trajet vers votre hôtel" }, "skyMood": "golden" }
-      ],
-      "tiers": [
-        { "name": "signature", "pricePerGroupMur": 62000 },
-        { "name": "private", "pricePerGroupMur": 78000 },
-        { "name": "prestige", "pricePerGroupMur": 98000 }
-      ],
-      "supportsVehicleAddOn": true,
-      "status": "draft"
-    },
-    {
-      "placeholder": true,
-      "slug": "le-morne-sunrise-hike",
-      "collection": "island",
-      "subCategory": "Nature and Adventure",
-      "name": { "en": "Le Morne Sunrise Hike", "fr": "Randonnée au lever du soleil au Morne" },
-      "tagline": { "en": "Dawn from the summit", "fr": "L'aube depuis le sommet" },
-      "area": "le-morne",
-      "quickFacts": { "durationMinutes": 240, "maxGuests": 8, "pickupIncluded": true, "languages": ["en", "fr"], "bookingMode": "instant", "freeCancellationHours": 48 },
-      "supportsVehicleAddOn": true,
-      "status": "draft"
-    },
-    {
-      "placeholder": true,
-      "slug": "helicopter-scenic-flight",
-      "collection": "sky",
-      "subCategory": "Helicopter",
-      "name": { "en": "Helicopter Scenic Flight", "fr": "Vol panoramique en hélicoptère" },
-      "tagline": { "en": "The island from above", "fr": "L'île vue du ciel" },
-      "area": "south-west",
-      "quickFacts": { "durationMinutes": 45, "maxGuests": 3, "pickupIncluded": false, "languages": ["en", "fr"], "bookingMode": "request", "confirmWithinHours": 4, "freeCancellationHours": 72 },
-      "supportsVehicleAddOn": true,
-      "status": "draft"
-    }
-  ],
-  "stays": [
-    { "placeholder": true, "slug": "sample-resort-north", "type": "resort", "area": "north", "name": { "en": "Sample Resort North", "fr": "Sample Resort Nord" } },
-    { "placeholder": true, "slug": "sample-villa-le-morne", "type": "villa", "area": "le-morne", "name": { "en": "Sample Villa Le Morne", "fr": "Sample Villa Le Morne" } }
-  ],
-  "vehicles": [
-    { "placeholder": true, "slug": "sample-saloon", "class": "saloon", "seats": 3, "luggage": 3, "driver": "chauffeur", "priceFromMurPerTransfer": 3500, "name": { "en": "Chauffeur saloon", "fr": "Berline avec chauffeur" } },
-    { "placeholder": true, "slug": "sample-suv", "class": "suv", "seats": 5, "luggage": 4, "driver": "chauffeur", "priceFromMurPerTransfer": 4800, "name": { "en": "Chauffeur SUV", "fr": "SUV avec chauffeur" } },
-    { "placeholder": true, "slug": "sample-minivan", "class": "minivan", "seats": 7, "luggage": 6, "driver": "chauffeur", "priceFromMurPerTransfer": 6200, "name": { "en": "Chauffeur minivan", "fr": "Minivan avec chauffeur" } }
-  ],
-  "services": [
-    { "placeholder": true, "slug": "private-guides", "category": "guides", "bookingMode": "request",
-      "name": { "en": "Private Guides", "fr": "Guides privés" },
-      "tagline": { "en": "Someone who knows the island, only for you", "fr": "Quelqu'un qui connaît l'île, rien que pour vous" },
-      "video": { "pending": true }, "status": "draft" },
-    { "placeholder": true, "slug": "concierge", "category": "concierge", "bookingMode": "enquiry",
-      "name": { "en": "Concierge", "fr": "Conciergerie" },
-      "tagline": { "en": "Tables, tickets and little surprises, arranged", "fr": "Tables, billets et petites surprises, organisés" },
-      "video": { "pending": true }, "status": "draft" },
-    { "placeholder": true, "slug": "chauffeur-transfers", "category": "chauffeur", "bookingMode": "instant", "priceFromMur": 3500,
-      "name": { "en": "Chauffeur Transfers", "fr": "Transferts avec chauffeur" },
-      "tagline": { "en": "Arrive and depart in comfort", "fr": "Arrivez et repartez en toute sérénité" },
-      "video": { "pending": true }, "status": "draft" }
-  ],
-  "galleryTiles": [
-    { "placeholder": true, "target": "private-catamaran-ile-aux-cerfs", "size": "wide", "caption": { "en": "Private Catamaran Day", "fr": "Journée privée en catamaran" } },
-    { "placeholder": true, "target": "le-morne-sunrise-hike", "size": "tall", "caption": { "en": "Le Morne Sunrise Hike", "fr": "Randonnée au Morne" } },
-    { "placeholder": true, "target": "helicopter-scenic-flight", "size": "small", "caption": { "en": "Helicopter Scenic Flight", "fr": "Vol en hélicoptère" } }
-  ]
-}
-```
+### 17.1 Launch content
 
-Prices above are placeholders (Signature tier price from the business plan sample). Use real supplier rates once signed.
+Exactly these activities, with the coast where one was supplied. Price, per person or per group, duration, maximum guests, included, not included and booking mode are **TBC** for all of them.
 
-### 17.1 Launch content target
-
-Launch with **15 to 20 finished activity pages**, not 40 thin ones, **plus every service, stay and vehicle that is shown**, each with its own details page and Watch section (1.2). Full catalogue of experiences by collection (sub-categories and ideas) is below. Mark anything that needs a licensed partner as `coming-soon` until the partner is signed.
-
-| Collection | Sub-category | Experiences |
-|---|---|---|
-| **Ocean** | Cruises and Charters | Private catamaran day (east coast island) · Private catamaran (north islets) · Private sunset cruise with champagne · Cataspeed or speedboat day · Private luxury yacht charter (half or full day) · Private islet picnic and beach lunch |
-| | Thrills on the Water | Private parasailing · Tube riding · Jet ski tours · Water-ski and wakeboard · Kite surfing lessons (Le Morne, Anse La Raie) · Stand-up paddle and kayak lagoon tour · E-foil lesson |
-| | Beneath the Surface | Private snorkelling (Blue Bay Marine Park) · Scuba diving (try-dive and certified) · Undersea walk · Submarine or semi-submarine trip · Glass-bottom boat |
-| | Wildlife and Fishing | Ethical dolphin watching (compliant operators only) · Big-game deep-sea fishing charter · Sunrise fishing with a local fisherman |
-| **Island** | Private Journeys | Chauffeur-guide day: south and south-west (Chamarel, Seven Coloured Earth, Grand Bassin) · North tour (Port Louis, Pamplemousses Garden, Cap Malheureux) · Tea and rum route · Bespoke day with your own guide |
-| | Nature and Adventure | Le Morne sunrise hike · Black River Gorges hike · Pieter Both or Lion Mountain climb · Waterfall and canyoning trek · Quad or buggy off-road · Zip-line · Horse riding on the beach · Île aux Aigrettes nature reserve |
-| | Taste of Mauritius | Private rum distillery tasting · Street-food tour in Port Louis · Cooking class with a local family · Private chef dinner at your villa · Fine-dining reservation and table service |
-| | Wellness and Leisure | Couple's spa ritual · Sunrise yoga on the beach · Golf with transfers |
-| | Culture and Heritage | Aapravasi Ghat and Le Morne heritage sites · Colonial house and sugar estate visit · Local artisans and market visit |
-| **Sky** | Helicopter | Scenic flight 15 min · 30 to 45 min island tour · Private helicopter transfer airport to resort · Helicopter plus private picnic |
-| | Adrenaline | Tandem skydive over the lagoon · Tandem paragliding (where partners exist) |
-| | Also from the air | Parasailing (cross-listed from Ocean) · Seaplane flight (only if a licensed partner exists) |
-
-Signature Moments (occasion pages that group experiences): **Romance, Family, Celebrations, Adventure.**
-
-**Services at launch** (each has its own page at `/services/[service]`; confirm the list and the prices with the owner, section 18):
-
-| Service | Category | Booking mode | Notes |
+| Collection | Sub-category | Activity | Coast |
 |---|---|---|---|
-| Private Guides | guides | `request` | Chauffeur-guides and specialist guides for the Island day tours; also referenced by Island activities |
-| Concierge | concierge | `enquiry` | Restaurant tables, tickets, celebrations, special requests |
-| Chauffeur Transfers | chauffeur | `instant` (fixed airport and hotel prices) | Links to the vehicles at `/transport` |
-| Photographer and film (optional) | photography | `request` | Also sold as an add-on inside activities. Include only if the owner offers it as a stand-alone service |
-| Trip planning (optional) | planning | `enquiry` | The Tailor-made form can feed this page. Include only if the owner offers paid planning |
+| **Ocean** | Cruises and Charters | Private Catamaran 5 Island Tour | East |
+| | | Private Cataspeed 5 Island Tour | East |
+| | | Private Speedboat 5 Island Tour | East |
+| | Thrills on the Water | Tube Riding | East |
+| | | Parasailing | East |
+| | | Undersea Walk | East |
+| | Beneath the Surface | Dolphin Watching | West |
+| **Island** | Private Journeys | Guided City Tour, Port Louis | North West |
+| | | Horse Racing Experience at Champ de Mars | TBC |
+| | Nature and Adventure | Le Pouce Mountain Hiking | TBC |
+| | | Pieter Both Hiking | TBC |
+| | Taste of Mauritius | Mauritian Street Food Experience (part of the Guided City Tour; whether it is included or extra, and its price, are TBC) | |
+| **Sky** | Helicopter, Adrenaline, Also from the air | None yet: coming soon | |
 
-**Stays** and **vehicles** are listed with their own pages too: use the real partner hotels and the real fleet once the owner supplies them (placeholders until then).
+Signature Moments (occasion filters): Romance, Family, Celebrations, Adventure. They appear once activities are assigned to them.
+
+**Package.** Any Cruises and Charters activity can be booked with one Thrills on the Water activity as one order, at a lower price than the two separately. The discount (a percentage or a fixed amount) is one value in one place and is TBC.
+
+**Transport.** The fleet is the Toyota Voxy and the Toyota Hiace 15-seater van (13.4). There are no services, stays or other vehicles.
 
 ---
 
@@ -2190,18 +1925,17 @@ Do not block on these. Use the default, log it in `docs/decisions.md`, and flag 
 | Booking engine (hosted tour-booking service) vs the custom request layer | Score candidates on API, deposits, request-to-book, supplier availability, French, payment gateway fit | Custom request layer (13.2) |
 | Developer or agency | Choose, or ask for a brief | This document is the brief |
 | Web budget for the first version | State a range so Phases 1 and 2 can be sized | None |
-| Which 15 to 20 experiences launch first | Pick from 17.1 | The three seed experiences |
-| **YouTube link for every details page** (each activity, stay, vehicle and service) | Upload the films to the PrimaLuxGo YouTube channel, allow embedding, add captions, send one link per item | Watch section hidden (`video.pending`) until a link exists; embeds use the privacy domain and load only after play |
-| Which services PrimaLuxGo sells, with prices and booking mode | Confirm the list in 17.1 (guides, concierge, chauffeur transfers, and whether photographer and trip planning are stand-alone) | The three services in the seed |
-| Which things can be paid online | Confirm 13.3: activities and fixed-price services pay on the site; vehicles and other services pay by on-site link after a planner confirms | As written in 13.3; stays are enquiry only |
+| Which activities launch | Supplied: the 11 in 17.1 | Those 11 |
+| **YouTube link for every activity** | Upload the films to the PrimaLuxGo YouTube channel, allow embedding, add captions, send one link per activity | Watch section hidden (`video.pending`) until a link exists; embeds use the privacy domain and load only after play |
+| Which things can be paid online | Confirm 13.3: an activity is paid on the site once its booking mode is instant and it has a price; any order with an unpriced line is a request | Request until the owner sets it |
 | Deposit rule | Confirm 30 percent at booking and the balance 7 days before | 30 percent and 7 days, per-experience override |
-| Stays: own detail page per stay | Confirm | Yes, each stay gets a detail page |
-| Vehicle prices: shown as "from", planner confirms every request | Confirm | Yes |
+| Stays | Supply the real partner stays | Coming soon |
+| Transport prices, per vehicle, by pickup zone; and the exchange rates | Fill in `data/transport.json` (13.4) | All TBC: orders with transport are requests |
 | Book now on a card opens the activity page with the reserve panel open | Confirm | Yes |
 | Real WhatsApp number and planner names | Provide | Placeholder from env var |
 | Domain name and email sender | Provide | Vercel preview URL |
 | Licence number, insurance details, terms and cancellation policy | Provide (legal review) | Placeholder text, flagged |
-| Seaplane and paragliding | Need licensed partners | `coming-soon` or hidden |
+| Sky activities | Tell us which will be offered | Sky stays coming soon |
 | Island Atlas at launch or later | Decide | Phase 3 |
 
 ---
