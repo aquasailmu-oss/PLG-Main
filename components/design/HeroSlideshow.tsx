@@ -24,6 +24,7 @@ export function HeroSlideshow() {
 
   const [cur, setCur] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
+  const [optIn, setOptIn] = useState(false); // reduced motion / Save-Data: the guest chose to play
   const [hold, setHold] = useState(false); // hover or keyboard focus in the controls
   const [visible, setVisible] = useState(true); // hero on screen
   const [tabOn, setTabOn] = useState(true);
@@ -49,7 +50,8 @@ export function HeroSlideshow() {
     io.observe(hero);
     const onVis = () => setTabOn(!document.hidden);
     document.addEventListener("visibilitychange", onVis);
-    const enter = () => setHold(true);
+    // Only a real mouse hovering holds the slideshow; a touch tap must not leave it stuck.
+    const enter = (e: PointerEvent) => e.pointerType === "mouse" && setHold(true);
     const leave = () => setHold(false);
     hero.addEventListener("pointerenter", enter);
     hero.addEventListener("pointerleave", leave);
@@ -90,7 +92,8 @@ export function HeroSlideshow() {
     [want],
   );
 
-  const playing = !userPaused && !hold && visible && tabOn && !still;
+  const paused = still ? !optIn : userPaused;
+  const playing = !paused && !hold && visible && tabOn;
   // Rotation: fetch the next photo shortly after this one shows, then switch when the timer fires.
   useEffect(() => {
     if (!playing) return;
@@ -157,22 +160,20 @@ export function HeroSlideshow() {
         })}
       </div>
       <div className="dz-warm" aria-hidden="true" />
-      <div className="dz-controls" role="group" aria-label="Background photos" onKeyDown={onKey} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
-        {!still && (
-          <button
-            type="button"
-            className="dz-pp"
-            aria-pressed={userPaused}
-            aria-label={userPaused ? "Play slideshow" : "Pause slideshow"}
-            onClick={() => setUserPaused((p) => !p)}
-          >
-            {userPaused ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z" /></svg>
-            ) : (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 V19 M16 5 V19" /></svg>
-            )}
-          </button>
-        )}
+      <div className="dz-controls" role="group" aria-label="Background photos" onKeyDown={onKey} onFocus={(e) => setHold(e.target.matches(":focus-visible"))} onBlur={() => setHold(false)}>
+        <button
+          type="button"
+          className="dz-pp"
+          aria-pressed={paused}
+          aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+          onClick={() => (still ? setOptIn((v) => !v) : setUserPaused((v) => !v))}
+        >
+          {paused ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19 Z" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 V19 M16 5 V19" /></svg>
+          )}
+        </button>
         {HERO_SLIDES.map((s, i) => (
           <button
             key={s.base}

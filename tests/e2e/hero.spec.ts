@@ -22,6 +22,16 @@ test.describe("home hero slideshow", () => {
     await expect(dots.first()).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("advances by itself, and keeps advancing after a dot is clicked", async ({ page }) => {
+    await page.goto("/");
+    const group = page.getByRole("group", { name: "Background photos" });
+    const dots = group.getByRole("button", { name: /^Photo \d+ of/ });
+    await expect(dots.nth(1)).toHaveAttribute("aria-pressed", "true", { timeout: 12000 });
+    await dots.nth(4).click();
+    await page.mouse.move(2, 2); // pointer off the hero; focus stays on the dot
+    await expect(dots.nth(5)).toHaveAttribute("aria-pressed", "true", { timeout: 14000 });
+  });
+
   test("only the photo on screen is exposed to assistive technology, and every photo has alt text", async ({ page }) => {
     await page.goto("/");
     const slides = page.locator(".dz-show .slide");
@@ -43,10 +53,10 @@ test.describe("home hero slideshow", () => {
 
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
-    test("shows the first photo, does not autoplay and has no pause button", async ({ page }) => {
+    test("shows the first photo and does not autoplay, but offers a Play button", async ({ page }) => {
       await page.goto("/");
       const group = page.getByRole("group", { name: "Background photos" });
-      await expect(group.getByRole("button", { name: /Pause slideshow/ })).toHaveCount(0);
+      await expect(group.getByRole("button", { name: "Play slideshow" })).toHaveAttribute("aria-pressed", "true");
       await expect(group.getByRole("button", { name: /^Photo 1 of/ })).toHaveAttribute("aria-pressed", "true");
       await page.waitForTimeout(8000);
       await expect(group.getByRole("button", { name: /^Photo 1 of/ })).toHaveAttribute("aria-pressed", "true");
