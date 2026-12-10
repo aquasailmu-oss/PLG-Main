@@ -1,5 +1,6 @@
 "use client";
 
+import { sceneMarkup } from "./collection-scenes";
 import { DOOR_FOCUS, DOOR_TIMING as T, SKY_MESSAGE } from "./door-config";
 
 /**
@@ -8,9 +9,36 @@ import { DOOR_FOCUS, DOOR_TIMING as T, SKY_MESSAGE } from "./door-config";
  * element itself is mounted in the site layout by <DoorZoom>.
  */
 const EASE_OUT = "cubic-bezier(.22,.61,.36,1)";
-const EASE_ZOOM = "cubic-bezier(.7,0,.2,1)";
 
 type Push = (href: string) => void;
+
+/** CSS cubic-bezier(x1,y1,x2,y2) as a function of time progress. */
+function bezier(x1: number, y1: number, x2: number, y2: number) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const Y = (t: number) => ((ay * t + by) * t + cy) * t;
+  const dX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x: number) => {
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const e = X(t) - x;
+      if (Math.abs(e) < 1e-5) return Y(t);
+      const d = dX(t);
+      if (Math.abs(d) < 1e-6) break;
+      t -= e / d;
+    }
+    let lo = 0, hi = 1;
+    t = x;
+    while (lo < hi && hi - lo > 1e-5) {
+      if (X(t) < x) lo = t; else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return Y(t);
+  };
+}
+const easeOut = bezier(0.22, 0.61, 0.36, 1);
+const easeZoom = bezier(0.7, 0, 0.2, 1);
 
 export const door = {
   busy: false,
@@ -26,6 +54,20 @@ const overlay = () => document.getElementById("door-zoom");
 const canAnimate = () => typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
 const done = (a: Animation) => a.finished.then(() => undefined, () => undefined);
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Runs apply(p) every frame over `ms`, forwards or in reverse. Resolves when done. */
+function drive(apply: (p: number) => void, ms: number, reverse: boolean) {
+  return new Promise<void>((resolve) => {
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / ms);
+      apply(reverse ? 1 - p : p);
+      if (p < 1) requestAnimationFrame(tick);
+      else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+}
 
 function arch(link: HTMLElement) {
   return link.querySelector<SVGSVGElement>(".plate-arch svg");
@@ -69,17 +111,48 @@ function geometry(link: HTMLElement) {
     n.id = `${id}-z`;
     clone.querySelectorAll(`[clip-path="url(#${id})"]`).forEach((m) => m.setAttribute("clip-path", `url(#${id}-z)`));
   });
+  // Only the frame grows: the picture inside is removed, and the larger scene is revealed behind it instead.
+  clone.querySelectorAll("g[clip-path]").forEach((g) => g.remove());
   clone.removeAttribute("role");
   clone.removeAttribute("aria-label");
   clone.setAttribute("aria-hidden", "true");
   clone.removeAttribute("class");
   Object.assign(clone.style, { position: "absolute", maxWidth: "none", width: `${W}px`, height: `${H}px`, left: `${left}px`, top: `${top}px`, transformOrigin: "0 0", overflow: "visible", willChange: "transform" });
-  const frames: Keyframe[] = [
-    { transform: at(1 / s, fx, fy), offset: 0, easing: EASE_OUT },
-    { transform: at(1.08 / s, fx, fy - 8), offset: 0.22, easing: EASE_ZOOM }, // the door steps forward
-    { transform: at(1, vw / 2, vh / 2), offset: 1 }, // and we walk through it
+  // Three stages: on the door, stepped forward (the frame lifts 8px), and through it.
+  const stages = [
+    { sc: 1 / s, X: fx, Y: fy, op: 0 },
+    { sc: 1.08 / s, X: fx, Y: fy - 8, op: 1 },
+    { sc: 1, X: vw / 2, Y: vh / 2, op: 1 },
   ];
-  return { art, clone, frames, inView: r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw };
+  const scene = document.createElement("div");
+  scene.className = "door-scene";
+  scene.innerHTML = `<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">${sceneMarkup(key) ?? ""}</svg>`;
+  // The opening of the arch (x 20..160, straight sides from y 112 to 254) at each stage, in screen pixels.
+  const opening = (unit: number, X: number, Y: number) => {
+    const x0 = X + (20 - F[0]) * unit;
+    const x1 = X + (160 - F[0]) * unit;
+    const yTop = Y + (112 - F[1]) * unit;
+    const yBot = Y + (254 - F[1]) * unit;
+    const rad = 70 * unit;
+    return `path("M ${x0.toFixed(1)} ${yBot.toFixed(1)} V ${yTop.toFixed(1)} A ${rad.toFixed(1)} ${rad.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${yTop.toFixed(1)} V ${yBot.toFixed(1)} Z")`;
+  };
+  /** Put frame and window at progress p (0 to 1) of the zoom, in one go so they never drift apart. */
+  const apply = (p: number) => {
+    const seg = p < 0.22 ? 0 : 1;
+    const local = seg === 0 ? p / 0.22 : (p - 0.22) / 0.78;
+    const e = (seg === 0 ? easeOut : easeZoom)(Math.min(1, Math.max(0, local)));
+    const A = stages[seg];
+    const B = stages[seg + 1];
+    const mix = (x: number, y: number) => x + (y - x) * e;
+    const sc = mix(A.sc, B.sc);
+    const X = mix(A.X, B.X);
+    const Y = mix(A.Y, B.Y);
+    clone.style.transform = at(sc, X, Y);
+    scene.style.clipPath = opening(u * s * sc, X, Y);
+    scene.style.opacity = String(mix(A.op, B.op));
+  };
+  apply(0);
+  return { art, clone, scene, apply, inView: r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw };
 }
 
 function clear() {
@@ -98,7 +171,7 @@ export function cleanup() {
 export async function enterDoor(link: HTMLElement, href: string, push: Push) {
   if (door.busy) return;
   const key = link.dataset.door ?? "";
-  if (!canAnimate() || !overlay() || !arch(link)) return push(href);
+  if (!canAnimate() || !overlay() || !arch(link) || !CSS.supports("clip-path", 'path("M0 0")')) return push(href);
   door.busy = true;
   door.key = key;
   door.scrollY = scrollY;
@@ -114,18 +187,19 @@ export async function enterDoor(link: HTMLElement, href: string, push: Push) {
       door.busy = false;
       return;
     }
-    const { art, clone, frames } = geometry(link);
+    const { art, clone, scene, apply } = geometry(link);
     const o = overlay()!;
-    o.replaceChildren(clone);
-    art.style.visibility = "hidden";
+    o.replaceChildren(scene, clone);
+    // The original picture stays put while the larger scene fades in behind the frame, then steps aside.
+    setTimeout(() => (art.style.visibility = "hidden"), T.stepForward);
     door.viaDoor = true;
     extras(link).forEach((el) =>
       el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(10px)" }], { duration: T.fadeOut, easing: EASE_OUT, fill: "forwards" }),
     );
     const landedP = new Promise<void>((r) => (door.landed = r));
-    const zoom = clone.animate(frames, { duration: T.zoom, fill: "forwards" });
+    const zoom = drive(apply, T.zoom, false);
     setTimeout(() => push(href), T.zoom * T.pushAt);
-    await done(zoom);
+    await zoom;
     await Promise.race([landedP, wait(T.landFallback)]);
     door.landed = null;
     await done(o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T.overlayFade, easing: EASE_OUT, fill: "forwards" }));
@@ -179,11 +253,10 @@ export async function reverseToHome() {
       const g = geometry(link);
       if (g.inView) {
         const o = overlay()!;
-        o.replaceChildren(g.clone);
-        g.art.style.visibility = "hidden";
+        o.replaceChildren(g.scene, g.clone);
         const others = extras(link);
         others.forEach((el) => (el.style.opacity = "0"));
-        await done(g.clone.animate(g.frames, { duration: T.reverse, direction: "reverse", fill: "forwards" }));
+        await drive(g.apply, T.reverse, true);
         others.forEach((el) => (el.style.opacity = ""));
         o.replaceChildren();
         g.art.style.visibility = "";
