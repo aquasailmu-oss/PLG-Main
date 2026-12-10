@@ -27,4 +27,9 @@ export const ISLAND = `
 <path class="r" d="M0 320 H1200"/>
 <g class="t" style="stroke-width:1.2"><path d="${WAVES}" transform="translate(0 348)"/><path d="${WAVES}" transform="translate(0 378)"/></g>`;
 
+/** Collections whose scene is a photograph instead of a drawing. */
+export const SCENE_PHOTO: Record<string, { src: string; small: string; pos: string }> = {
+  ocean: { src: "/collections/ocean-collection.webp", small: "/collections/ocean-collection-1200.webp", pos: "50% 55%" },
+};
+
 export const sceneMarkup = (slug: string) => (slug === "ocean" ? OCEAN : slug === "island" ? ISLAND : null);

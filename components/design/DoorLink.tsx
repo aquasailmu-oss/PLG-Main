@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { isDoorOpen } from "@/lib/door-config";
+import { SCENE_PHOTO } from "@/lib/collection-scenes";
 import { enterDoor, nudgeSky } from "@/lib/door-zoom";
 
 /**
@@ -26,7 +27,12 @@ export function DoorLink({ href, slug, soon, describedBy, className, children }:
     if (soon) nudgeSky(el);
     else if (opens) void enterDoor(el, href, (h) => router.push(h));
   };
-  const warm = () => opens && router.prefetch(href);
+  const warm = () => {
+    if (!opens) return;
+    router.prefetch(href);
+    const photo = SCENE_PHOTO[slug];
+    if (photo) new Image().src = photo.src; // so the picture is ready when the door opens
+  };
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (!(soon || opens)) return;

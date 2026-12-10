@@ -1,4 +1,4 @@
-import { sceneMarkup } from "@/lib/collection-scenes";
+import { SCENE_PHOTO, sceneMarkup } from "@/lib/collection-scenes";
 
 /**
  * The picture the door zoom lands on: each scene continues the arch's frame at the end of the zoom
@@ -6,6 +6,15 @@ import { sceneMarkup } from "@/lib/collection-scenes";
  * Island: sand sky with the glass mountain centred). Decorative.
  */
 export function CollectionScene({ slug }: { slug: string }) {
+  const photo = SCENE_PHOTO[slug];
+  if (photo) {
+    return (
+      <div className="dz-scene" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the door zoom draws the same file in an overlay */}
+        <img src={photo.src} srcSet={`${photo.small} 1200w, ${photo.src} 2400w`} sizes="100vw" alt="" width={2400} height={1277} fetchPriority="high" style={{ objectPosition: photo.pos }} />
+      </div>
+    );
+  }
   const body = sceneMarkup(slug);
   if (!body) return null;
   return (

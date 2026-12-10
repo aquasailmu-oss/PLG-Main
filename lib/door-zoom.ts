@@ -1,6 +1,6 @@
 "use client";
 
-import { sceneMarkup } from "./collection-scenes";
+import { SCENE_PHOTO, sceneMarkup } from "./collection-scenes";
 import { DOOR_FOCUS, DOOR_TIMING as T, SKY_MESSAGE } from "./door-config";
 
 /**
@@ -126,7 +126,10 @@ function geometry(link: HTMLElement) {
   ];
   const scene = document.createElement("div");
   scene.className = "door-scene";
-  scene.innerHTML = `<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">${sceneMarkup(key) ?? ""}</svg>`;
+const photo = SCENE_PHOTO[key];
+  scene.innerHTML = photo
+    ? `<img src="${photo.src}" srcset="${photo.small} 1200w, ${photo.src} 2400w" sizes="100vw" alt="" style="object-position:${photo.pos}">`
+    : `<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">${sceneMarkup(key) ?? ""}</svg>`;
   // The opening of the arch (x 20..160, straight sides from y 112 to 254) at each stage, in screen pixels.
   const opening = (unit: number, X: number, Y: number) => {
     const x0 = X + (20 - F[0]) * unit;
