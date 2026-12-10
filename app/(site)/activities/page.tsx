@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackToCollections } from "@/components/design/BackToCollections";
+import { CollectionScene } from "@/components/design/CollectionScene";
+import { DoorLanding } from "@/components/design/DoorLanding";
 import { CardGrid } from "@/components/cards/ItemCardView";
 import { ComingSoon } from "@/components/cards/ComingSoon";
 import { PageHero } from "@/components/layout/PageHero";
@@ -54,12 +57,19 @@ export default async function Activities({ searchParams }: PageProps<"/activitie
 
   return (
     <>
+      <DoorLanding />
+      {collection && <CollectionScene slug={collection.slug} />}
+      {collection && (
+        <p className="wrap pt-4 text-center">
+          <BackToCollections className="t-label border-b border-gold pb-1 hover:text-reef" />
+        </p>
+      )}
       <PageHero
         kicker={moment ? "Signature Moments" : "Activities"}
         title={active?.name ?? "Explore the island"}
         intro={active?.description ?? "Ocean and Island activities. Sky is coming soon."}
       />
-      <div className="wrap pb-16">
+      <div className="wrap pb-16" data-door-stagger>
         <nav aria-label="Filter activities by collection">
           <ul className="flex list-none flex-wrap justify-center gap-2 p-0">
             {chip("/activities", "All", !active)}

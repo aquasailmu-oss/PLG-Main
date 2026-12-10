@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Art, Divider } from "@/components/art/Art";
+import { DoorLink } from "@/components/design/DoorLink";
 import { Floats } from "@/components/design/Floats";
 import { HeroSlideshow } from "@/components/design/HeroSlideshow";
 import { Seal } from "@/components/brand/Seal";
@@ -107,7 +108,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="collections-h" className="dz-band section">
+      <section id="collections" aria-labelledby="collections-h" className="dz-band section" data-door-section>
         <Floats
           items={[
             { symbol: "rav", at: { left: "-1%", top: "6%" }, width: 150, dur: 15, r0: -6, r1: 4, depth: 1.5 },
@@ -115,26 +116,26 @@ export default async function Home() {
           ]}
         />
         <div className="wrap relative z-[1] text-center">
-          <h2 id="collections-h" className="t-h2 write">
+          <h2 id="collections-h" data-door-fade className="t-h2 write">
             Three ways to see the island
           </h2>
           <ul className="mt-8 grid list-none gap-8 p-0 sm:grid-cols-3">
             {collections.map((c) => (
-              <li key={c.slug} className="rv" style={{ "--d": `${collections.indexOf(c) * 0.12}s` } as React.CSSProperties}>
-                <Link href={`/activities?category=${c.slug}`} className="group door tilt block">
+              <li key={c.slug} data-door-item className="rv" style={{ "--d": `${collections.indexOf(c) * 0.12}s` } as React.CSSProperties}>
+                <DoorLink href={`/activities?category=${c.slug}`} slug={c.slug} soon={c.status === "coming_soon"} describedBy={c.status === "coming_soon" ? `${c.slug}-soon` : undefined} className="group door tilt block">
                   <span className="plate-arch mx-auto block max-w-[260px]">
                     <Art name={ARCHES[c.slug] ?? "archIsland"} />
                   </span>
                   <span className="t-h3 block">{c.name}</span>
                   <span className="block">{c.description}</span>
                   {c.status === "coming_soon" ? (
-                    <span className="badge mt-2">Coming soon</span>
+                    <span id={`${c.slug}-soon`} className="badge mt-2">Coming soon</span>
                   ) : (
                     <span className="t-label mt-2 inline-block border-b border-gold pb-1 group-hover:text-reef">
                       Explore {c.name}
                     </span>
                   )}
-                </Link>
+                </DoorLink>
               </li>
             ))}
           </ul>

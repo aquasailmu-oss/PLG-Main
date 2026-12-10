@@ -1,4 +1,5 @@
 import { Footer } from "@/components/layout/Footer";
+import { DoorZoom } from "@/components/design/DoorZoom";
 import { Motion } from "@/components/design/Motion";
 import { Sun, Symbols } from "@/components/design/Symbols";
 import { Header } from "@/components/layout/Header";
@@ -10,6 +11,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Symbols />
       <Sun />
       <Motion />
+      <DoorZoom />
       <a href="#main" className="btn sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-paper">
         Skip to content
       </a>
