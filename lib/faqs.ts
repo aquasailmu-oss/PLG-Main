@@ -56,7 +56,9 @@ export function activityFaqs({ item, mode, soon, parts, pairing }: FaqInput): Fa
     answer:
       mode === "instant"
         ? "Choose your date and the number of guests, then reserve on this page. You pay a 30% deposit when you book and the balance 7 days before the date. If your date is within 7 days, the full amount is paid when you book."
-        : "Choose your date and the number of guests and send a request. A planner confirms availability and the price, then emails you a secure payment link. Nothing is charged until then.",
+        : item.price !== null
+          ? "Choose your date and the number of guests, then pay the 30% deposit to send your request. A planner confirms your date. If we cannot take it, your deposit is refunded in full. The balance is due 7 days before the date."
+          : "Choose your date and the number of guests and send a request. A planner confirms availability and the price, then emails you a secure payment link. Nothing is charged until then.",
   });
 
   faqs.push({

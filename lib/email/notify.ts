@@ -59,7 +59,8 @@ export const notifyPaymentReceived = (bookingId: string, paymentId: string) =>
     if (!payment) return;
     const paid = paidSoFar(b.payments);
     const balance = Math.max(0, fromCents(toCents(b.total ?? 0) - toCents(paid)));
-    const open = b.status === "paid" || b.status === "deposit_paid";
+    const awaiting = b.confirmation === "pending" && (b.status === "paid" || b.status === "deposit_paid");
+    const open = (b.status === "paid" || b.status === "deposit_paid") && !awaiting;
     const summary: [string, string][] = [
       ["Receipt number", payment.receipt_number ?? "—"],
       ["Date paid", formatDateTime(payment.paid_at ?? new Date().toISOString())],
@@ -75,13 +76,17 @@ export const notifyPaymentReceived = (bookingId: string, paymentId: string) =>
       render(
         b.contact.email,
         {
-          subject: open
-            ? `Your booking is confirmed (${b.reference}), receipt ${payment.receipt_number}`
-            : `Your payment receipt ${payment.receipt_number} (${b.reference})`,
-          heading: open ? "Your day is booked." : "We received your payment.",
+          subject: awaiting
+            ? `Deposit received, awaiting confirmation (${b.reference}), receipt ${payment.receipt_number}`
+            : open
+              ? `Your booking is confirmed (${b.reference}), receipt ${payment.receipt_number}`
+              : `Your payment receipt ${payment.receipt_number} (${b.reference})`,
+          heading: awaiting ? "Deposit received." : open ? "Your day is booked." : "We received your payment.",
           paragraphs: [
             `Dear ${b.contact.name},`,
-            !open
+            awaiting
+              ? "A planner will now confirm your date. If we cannot take it, we refund your deposit in full."
+              : !open
               ? "A planner will contact you about this booking."
               : balance > 0
                 ? "Your deposit is paid. We will email you a secure link for the balance about 7 days before the date."
@@ -98,7 +103,7 @@ export const notifyPaymentReceived = (bookingId: string, paymentId: string) =>
         render(
           admin,
           {
-            subject: `${open ? "Payment received" : "CHECK: payment on a closed booking"} ${b.reference}`,
+            subject: `${awaiting ? "REQUEST + DEPOSIT: confirm or decline" : open ? "Payment received" : "CHECK: payment on a closed booking"} ${b.reference}`,
             heading: `Payment of ${formatPrice(payment.amount)} received`,
             paragraphs: [`Booking status: ${b.status}`],
             rows: [...summary, ["Guest", `${b.contact.name}\n${b.contact.email}\n${b.contact.phone ?? ""}`]],
@@ -202,4 +207,29 @@ export const notifyEnquiry = (enquiry: Omit<Enquiry, "id" | "status" | "created_
         }),
       );
     }
+  });
+
+/** A planner's decision on a request whose deposit was paid. */
+export const notifyDecision = (bookingId: string, decision: "confirmed" | "declined") =>
+  safely("decision", async () => {
+    const b = await loadBooking(bookingId);
+    const confirmed = decision === "confirmed";
+    const paid = paidSoFar(b.payments);
+    await sendEmail(
+      render(
+        b.contact.email,
+        {
+          subject: confirmed ? `Your date is confirmed (${b.reference})` : `We could not take your date (${b.reference})`,
+          heading: confirmed ? "Your day is confirmed." : "We could not take your date.",
+          paragraphs: [
+            `Dear ${b.contact.name},`,
+            confirmed
+              ? "A planner has confirmed your date. We will email a secure link for the balance about 7 days before it."
+              : `We are sorry that we cannot take this date. Your deposit of ${formatPrice(paid)} is being refunded in full to your PayPal account, and a planner will be in touch about another date.`,
+          ],
+          rows: rows(b),
+        },
+        `decision-${bookingId}-${decision}`,
+      ),
+    );
   });

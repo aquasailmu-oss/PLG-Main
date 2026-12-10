@@ -216,28 +216,45 @@ test("a date within 7 days is paid in full", async ({ page }) => {
   expect(booking.payments[0].purpose).toBe("full");
 });
 
-test("request to book: planner confirms a price, guest pays from the link", async ({ page }) => {
+test("request to book: the guest pays the 30% deposit, then a planner confirms or declines", async ({ page }) => {
   const email = uniqueEmail();
   const panel = await choose(page, "/activities/fx-charter", futureDate(), 4);
-  await panel.getByRole("button", { name: "Request to book" }).click();
-  await expect(page.getByText("Nothing is charged now.", { exact: false })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Pay deposit to request" })).toBeVisible();
+  await expect(panel).toContainText("If we cannot take it, the deposit is refunded in full");
+  await panel.getByRole("button", { name: "Pay deposit to request" }).click();
+  await expect(page.getByText("A planner confirms your date after the deposit", { exact: false })).toBeVisible();
   await fillDetails(page, email);
-  await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page).toHaveURL(/\/booking\/requested\?ref=PLG-/);
-  let [booking] = await bookingFor(email);
-  expect(booking).toMatchObject({ status: "requested", total: 1140, payments: [] });
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("button", { name: "Pay €342" }).click();
+  await expect(page).toHaveURL(/\/booking\/confirmation\//);
+  await expect(page.getByRole("heading", { name: "Deposit received." })).toBeVisible();
+  const [booking] = await bookingFor(email);
+  expect(booking).toMatchObject({ status: "deposit_paid", confirmation: "pending", total: 1140, deposit: 342 });
 
   await signIn(page);
   await page.goto(`/admin/bookings/${booking.id}`);
-  await page.getByRole("spinbutton", { name: "Fixture Charter" }).fill("1200");
-  await page.getByLabel("Charge now").selectOption("deposit");
-  await page.getByRole("button", { name: "Confirm and email link" }).click();
-  const link = await page.getByLabel(/Payment link \(shown once/).inputValue();
-  await page.goto(link);
-  await page.getByRole("button", { name: "Pay €360" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Confirm date" }).click();
+  await expect.poll(async () => (await bookingFor(email))[0].confirmation).toBe("confirmed");
+  expect((await bookingFor(email))[0]).toMatchObject({ status: "deposit_paid" });
+});
+
+test("a declined request is cancelled and the admin is reminded to refund in PayPal", async ({ page }) => {
+  const email = uniqueEmail();
+  const panel = await choose(page, "/activities/fx-charter", futureDate(), 4);
+  await panel.getByRole("button", { name: "Pay deposit to request" }).click();
+  await fillDetails(page, email);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("button", { name: "Pay €342" }).click();
   await expect(page).toHaveURL(/\/booking\/confirmation\//);
-  [booking] = await bookingFor(email);
-  expect(booking).toMatchObject({ status: "deposit_paid", total: 1200, deposit: 360 });
+  const [booking] = await bookingFor(email);
+
+  await signIn(page);
+  await page.goto(`/admin/bookings/${booking.id}`);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Decline and refund" }).click();
+  await expect.poll(async () => (await bookingFor(email))[0].status).toBe("cancelled");
+  expect((await bookingFor(email))[0]).toMatchObject({ confirmation: "declined" });
 });
 
 const VOXY = "Toyota Voxy";
@@ -370,14 +387,15 @@ test("airport transfer on the Transport page, and added to an activity from the 
   await page.getByRole("button", { name: "Update my order" }).click();
   const summary = page.getByRole("region", { name: "Fixture Hike" });
   await expect(summary).toContainText("Airport transfer (Toyota Voxy): departure, to the airport from Bel Ombre€32 · Rs 1,600");
-  await expect(summary).toContainText("Estimate€212");
-  // The transfer is not yet instant book, so the whole order is a request.
+  await expect(summary).toContainText("Total€212");
+  await expect(summary).toContainText("Deposit due now (30%)€63.60");
+  // The transfer is not yet instant book, so a planner confirms the date after the deposit.
   await fillDetails(page, guest);
-  await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page).toHaveURL(/\/booking\/requested/);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page).toHaveURL(/\/checkout\//);
   const orders = await bookingFor(guest);
   expect(orders).toHaveLength(1);
-  expect(orders[0]).toMatchObject({ status: "requested", total: 212, airport: { vehicle: "toyota-voxy" } });
+  expect(orders[0]).toMatchObject({ status: "awaiting_payment", confirmation: "pending", total: 212, airport: { vehicle: "toyota-voxy" } });
 });
 
 test("a message through the contact form still works", async ({ page }) => {

@@ -9,7 +9,7 @@ export const LEGAL: Record<string, { title: string; sections: [string, string][]
       ["Prices", "Prices are shown and charged in euros (EUR). Sample prices are marked on the page and are not offers."],
       [
         "Booking and payment",
-        "Fixed activities and transport are reserved with a 30% deposit paid on this site; the balance is due 7 days before the date. Bookings made within 7 days are paid in full. Requests are charged only after a planner confirms them and sends a payment link.",
+        "Fixed activities and transport are reserved with a 30% deposit paid on this site; the balance is due 7 days before the date. Bookings made within 7 days are paid in full. Where a planner must confirm a date, the 30% deposit is paid with the request and refunded in full if we cannot take it. Requests without a confirmed price are charged only after a planner confirms them and sends a payment link.",
       ],
       ["Liability, operators and insurance", "To be added after legal review."],
     ],

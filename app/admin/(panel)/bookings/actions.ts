@@ -9,6 +9,7 @@ import { balanceOf, issuePaymentLink } from "@/lib/booking/payment-link";
 import { todayInMauritius } from "@/lib/dates";
 import { fromCents, toCents } from "@/lib/money";
 import { depositPlan } from "@/lib/pricing";
+import { notifyDecision } from "@/lib/email/notify";
 import { adminDb } from "@/lib/supabase/admin";
 import type { Booking, Payment, PaymentPurpose } from "@/lib/types";
 
@@ -102,4 +103,20 @@ export async function saveNotes(bookingId: string, _: AdminState, form: FormData
   if (error) return { message: error.message };
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Notes saved." };
+}
+
+/** A planner accepts or declines a request whose deposit is already paid. Declining cancels it; the refund is made in PayPal. */
+export async function decideBooking(bookingId: string, decision: "confirmed" | "declined"): Promise<AdminState> {
+  await requireAdmin();
+  const { error } = await adminDb().rpc("decide_booking", { p_booking_id: id.parse(bookingId), p_decision: decision });
+  if (error) return { message: error.message };
+  await notifyDecision(bookingId, decision);
+  revalidatePath("/admin", "layout");
+  return {
+    ok: true,
+    message:
+      decision === "confirmed"
+        ? "Date confirmed and the guest emailed."
+        : "Request declined and the guest emailed. Now refund the deposit in PayPal: the site does not move money.",
+  };
 }

@@ -109,11 +109,16 @@ export function BookingPanel({
   });
   const journeys = order.lines.filter((l) => l.kind === "transport" || l.kind === "airport");
   const activityPriced = order.lines.every((l) => (l.kind !== "activity" && l.kind !== "package") || l.amount !== null);
-  // A package is paid online only if both parts are instant book.
+  // A deposit is paid now whenever the whole order is priced. If any part is a request, a planner
+  // confirms the date afterwards and the deposit is refunded if they cannot.
+  const wholeOrderPriced = order.total !== null && order.total > 0;
   const effectiveMode =
-    mode === "instant" && (!bundle || bundle.instant) && (!airport || airportService?.instant) && order.total !== null
+    wholeOrderPriced &&
+    (item.type === "activity" || (mode === "instant" && (!bundle || bundle.instant) && (!airport || airportService?.instant)))
       ? "instant"
       : "request";
+  const confirmFirst =
+    effectiveMode === "instant" && !(mode === "instant" && (!bundle || bundle.instant) && (!airport || airportService?.instant));
   const plan = effectiveMode === "instant" && date ? depositPlan(order.total!, date, today) : null;
   const maxGuests = Math.min(item.max_guests ?? 500, bundle?.max_guests ?? 500);
   const rule = packageRule;
@@ -331,10 +336,15 @@ export function BookingPanel({
         ) : (
           <p>{bundle ? "Package price TBC" : item.type === "activity" ? "Price TBC" : "Price on request"}</p>
         )}
+        {confirmFirst && (
+          <p className="t-small">
+            A planner confirms your date after the deposit. If we cannot take it, the deposit is refunded in full.
+          </p>
+        )}
         {effectiveMode === "request" && <p className="t-small">Nothing is charged until a planner confirms.</p>}
       </div>
       <button type="submit" className="btn btn-primary" disabled={Boolean(blocked)}>
-        {effectiveMode === "instant" ? "Reserve now" : "Request to book"}
+        {effectiveMode === "instant" ? (confirmFirst ? "Pay deposit to request" : "Reserve now") : "Request to book"}
       </button>
     </form>
   );

@@ -28,11 +28,11 @@ export type Details = { contact: Contact; guest: LeadGuest; hotel?: string; note
 export async function createBooking(selection: Selection, details: Details): Promise<Created> {
   const priced = await priceSelection(selection);
   if (!priced.ok) return priced;
-  const { item, mode, order, plan, bundled } = priced.value;
+  const { item, order, plan, bundled, confirmFirst } = priced.value;
 
   const reference = newReference();
   const { token, hash } = newToken();
-  const instant = mode === "instant" && plan;
+  const instant = Boolean(plan); // a priced order always pays its deposit now
   const { data, error } = await adminDb().rpc("create_order", {
     p: {
       item_id: item.id,
@@ -51,7 +51,8 @@ export async function createBooking(selection: Selection, details: Details): Pro
       transport: selection.transport ?? null,
       airport: selection.airport ?? null,
       status: instant ? "awaiting_payment" : "requested",
-      payment: instant
+      confirmation: instant && confirmFirst ? "pending" : "confirmed",
+      payment: instant && plan
         ? {
             purpose: plan.purpose,
             amount: plan.dueNow,

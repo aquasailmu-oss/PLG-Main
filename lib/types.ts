@@ -133,6 +133,8 @@ export type Booking = {
   deposit: number | null;
   currency: "EUR";
   status: BookingStatus;
+  /** pending: the deposit is paid and a planner has yet to confirm the date */
+  confirmation: "pending" | "confirmed" | "declined";
   payment_intent_id: string | null;
   lines: OrderLine[];
   /** pickup and drop-off for private transport, when chosen */

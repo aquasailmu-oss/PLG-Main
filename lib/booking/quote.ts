@@ -14,8 +14,10 @@ export type PricedSelection = {
   item: Item;
   mode: Exclude<BookingMode, "enquiry">;
   order: Order;
-  /** null for requests: a planner confirms the price first */
+  /** The deposit (or full amount) due now. null while any line is still to be confirmed. */
   plan: PaymentPlan | null;
+  /** true when a planner must still confirm the date after the deposit is paid */
+  confirmFirst: boolean;
   /** the second activity, when booked as a package */
   bundled: Item | null;
 };
@@ -120,10 +122,10 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
   // The transfer service has no price of its own, so its mode is read from the switch.
   const mainInstant = own ? item.request_only === false : mode === "instant";
   const instant = mainInstant && airportInstant && (!bundled || bookingMode(bundled, live) === "instant");
+  // Every activity takes the deposit up front once its whole order is priced. When any part is a
+  // request, a planner confirms the date afterwards and the deposit is refunded if they cannot.
   const plan =
-    instant && order.total !== null && order.total > 0
-      ? depositPlan(order.total, selection.date, todayInMauritius())
-      : null;
+    item.type === "activity" && order.total !== null && order.total > 0 ? depositPlan(order.total, selection.date, todayInMauritius()) : null;
 
-  return { ok: true, value: { item, mode: plan ? "instant" : "request", order, plan, bundled } };
+  return { ok: true, value: { item, mode: plan ? "instant" : "request", order, plan, bundled, confirmFirst: !instant } };
 }

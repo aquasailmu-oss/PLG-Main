@@ -75,6 +75,7 @@ describe.each([
     ["apply_capture", { p_payment_id: randomUUID(), p_order_id: "o", p_capture_id: "c", p_status: "completed" }],
     ["apply_refund", { p_payment_id: randomUUID(), p_capture_id: "c", p_refund_id: "r", p_amount: 1 }],
     ["set_booking_status", { p_booking_id: randomUUID(), p_status: "paid" }],
+    ["decide_booking", { p_booking_id: randomUUID(), p_decision: "confirmed" }],
     ["issue_payment_link", { p_booking_id: randomUUID(), p_purpose: "full", p_amount: 1, p_token_hash: "x", p_expires_at: new Date().toISOString() }],
     ["hit_rate_limit", { p_key: "k", p_max: 1, p_window_seconds: 1 }],
   ])("cannot call %s", async (name, args) => {

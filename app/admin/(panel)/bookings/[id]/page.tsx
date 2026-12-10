@@ -12,7 +12,7 @@ import { formatPrice } from "@/lib/money";
 import { depositPlan } from "@/lib/pricing";
 import { genderLabel, type LeadGuest } from "@/lib/guest";
 import type { Booking, Payment } from "@/lib/types";
-import { changeStatus, saveNotes, sendLink } from "../actions";
+import { changeStatus, decideBooking, saveNotes, sendLink } from "../actions";
 
 type Detail = Booking & {
   item: { title: string; type: string };
@@ -81,6 +81,8 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
       <header className="flex flex-wrap items-center gap-4">
         <h1 className="t-h2">{booking.reference}</h1>
         <Status value={booking.status} />
+        {booking.confirmation === "pending" && <Status value="pending confirmation" />}
+        {booking.confirmation === "declined" && <Status value="declined" />}
       </header>
       <dl className="plate grid gap-x-8 sm:grid-cols-2">
         {info.map(([label, value], i) => (
@@ -90,6 +92,27 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
           </div>
         ))}
       </dl>
+
+      {booking.confirmation === "pending" && (booking.status === "deposit_paid" || booking.status === "paid") && (
+        <section className="plate max-w-[640px]">
+          <h2 className="t-label mb-3">Deposit paid, awaiting your decision</h2>
+          <p className="t-small mb-3">
+            Confirm the date, or decline it. Declining cancels the booking and emails the guest. Then refund the deposit in PayPal.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <ActionForm action={decideBooking.bind(null, booking.id, "confirmed")} confirm="Confirm this date?">
+              <button type="submit" className="btn btn-primary">
+                Confirm date
+              </button>
+            </ActionForm>
+            <ActionForm action={decideBooking.bind(null, booking.id, "declined")} confirm="Decline this request? The guest is emailed and you must refund the deposit in PayPal.">
+              <button type="submit" className="btn">
+                Decline and refund
+              </button>
+            </ActionForm>
+          </div>
+        </section>
+      )}
 
       <section className="grid gap-2">
         <h2 className="t-label">Payments</h2>

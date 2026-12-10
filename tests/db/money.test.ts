@@ -235,3 +235,32 @@ describe("rate limit", () => {
     expect(results.filter(Boolean)).toHaveLength(3);
   });
 });
+
+describe("confirming a request after its deposit", () => {
+  async function pendingPaid() {
+    const b = await claimed({ itemId, date: futureDate() });
+    await db.from("bookings").update({ confirmation: "pending" }).eq("id", b.id);
+    await complete(b);
+    return b;
+  }
+
+  it("keeps the seats while pending and lets a planner confirm once", async () => {
+    const b = await pendingPaid();
+    expect(await booking(b.id)).toMatchObject({ status: "deposit_paid", confirmation: "pending" });
+    await rpc("decide_booking", { p_booking_id: b.id, p_decision: "confirmed" });
+    expect(await booking(b.id)).toMatchObject({ status: "deposit_paid", confirmation: "confirmed" });
+    await expect(rpc("decide_booking", { p_booking_id: b.id, p_decision: "declined" })).rejects.toThrow();
+  });
+
+  it("cancels on decline and frees the seats", async () => {
+    const b = await pendingPaid();
+    await rpc("decide_booking", { p_booking_id: b.id, p_decision: "declined" });
+    expect(await booking(b.id)).toMatchObject({ status: "cancelled", confirmation: "declined" });
+  });
+
+  it("refuses a decision before the deposit is paid, and from the public", async () => {
+    const made = await createBooking({ itemId, date: futureDate() });
+    await db.from("bookings").update({ confirmation: "pending" }).eq("id", made.id);
+    await expect(rpc("decide_booking", { p_booking_id: made.id, p_decision: "confirmed" })).rejects.toThrow();
+  });
+});

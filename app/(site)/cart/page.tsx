@@ -52,7 +52,7 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
   const priced = await priceSelection(selection.data);
   if (!priced.ok) return <Problem message={priced.message} />;
 
-  const { item, mode, order, plan } = priced.value;
+  const { item, mode, order, plan, confirmFirst } = priced.value;
   const s = selection.data;
   const back = `${itemPath(item)}#reserve`;
   const instant = mode === "instant";
@@ -86,6 +86,9 @@ export default async function Cart({ searchParams }: PageProps<"/cart">) {
             {plan && row(plan.purpose === "deposit" ? "Deposit due now (30%)" : "Due now", <strong>{formatPrice(plan.dueNow)}</strong>, "due")}
             {plan?.balanceDueDate && row(`Balance due by ${formatDate(plan.balanceDueDate)}`, formatPrice(plan.balance), "balance")}
           </dl>
+          {instant && confirmFirst && (
+            <p className="notice mt-4">A planner confirms your date after the deposit. If we cannot take it, the deposit is refunded in full.</p>
+          )}
           {!instant && <p className="notice mt-4">Nothing is charged now. A planner confirms, then emails a secure payment link.</p>}
           <p className="t-small mt-3">All prices are in euros (EUR).</p>
           <Link href={back} className="link mt-2 inline-block">
