@@ -4,6 +4,7 @@ export const BUNDLED_PHOTOS: Record<string, { path: string; alt: string }[]> = {
     { path: "/items/catamaran-mountains.webp", alt: "A sailing catamaran with guests aboard, below green mountains" },
   ],
   parasailing: [{ path: "/items/parasailing-lagoon.webp", alt: "Two people parasailing over the lagoon under a multicoloured canopy" }],
+  "dolphin-watching": [{ path: "/items/dolphin-watching.webp", alt: "Two dolphins swimming just below the surface" }],
   "tube-riding": [{ path: "/items/tube-riding.webp", alt: "Two guests in life jackets riding an orange towed tube across the water" }],
   "undersea-walk": [
     { path: "/items/undersea-walk.webp", alt: "Two guests in diving helmets walking on the seabed among striped fish, holding signs" },
