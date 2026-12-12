@@ -26,7 +26,7 @@ const STEPS: Array<[string, string, string]> = [
   ["Relax", "Pay securely, or let a planner confirm first.", '<path class="fg" d="M16 38 A14 14 0 0 1 44 38Z"/><path class="g" style="stroke-width:1" d="M30 18 V13 M18 24 L14 20 M42 24 L46 20"/><path class="l" d="M10 38 H50"/><path class="t" d="M16 44 H44 M22 50 H38"/>'],
 ];
 
-const ARCHES: Record<string, ArtName> = { ocean: "archOceanPhoto", island: "archIsland", sky: "archSky" };
+const ARCHES: Record<string, ArtName> = { ocean: "archOceanPhoto", island: "archIslandPhoto", sky: "archSky" };
 
 export default async function Home() {
   const [categories, items, offers] = await Promise.all([getCategories(), getItems(), getOffers()]);
