@@ -8,6 +8,8 @@ export const BUNDLED_PHOTOS: Record<string, { path: string; alt: string }[]> = {
   "tube-riding": [{ path: "/items/tube-riding.webp", alt: "Two guests in life jackets riding an orange towed tube across the water" }],
   "le-morne-brabant-mountain-climbing": [{ path: "/items/le-morne.webp", alt: "The rock summit of Le Morne Brabant above its wooded slopes" }],
   "pieter-both-hiking": [{ path: "/items/pieter-both.webp", alt: "Pieter Both's peak, topped by its balanced boulder" }],
+  "minissy-waterfall": [{ path: "/items/minissy-waterfall.webp", alt: "A waterfall falling into a clear pool under overhanging trees" }],
+  "horse-racing-champ-de-mars": [{ path: "/items/horse-racing.webp", alt: "Horses racing past crowds at the Champ de Mars racecourse" }],
   "le-pouce-mountain-hiking": [{ path: "/items/le-pouce.webp", alt: "Le Pouce mountain's green summit and ridge above the city and the coast" }],
   "undersea-walk": [
     { path: "/items/undersea-walk.webp", alt: "Two guests in diving helmets walking on the seabed among striped fish, holding signs" },
