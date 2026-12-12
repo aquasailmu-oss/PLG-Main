@@ -1,4 +1,5 @@
-import { SCENE_PHOTO, sceneMarkup } from "@/lib/collection-scenes";
+import { SCENE_PHOTOS, sceneMarkup } from "@/lib/collection-scenes";
+import { SceneSlides } from "./SceneSlides";
 
 /**
  * The picture the door zoom lands on: each scene continues the arch's frame at the end of the zoom
@@ -6,7 +7,9 @@ import { SCENE_PHOTO, sceneMarkup } from "@/lib/collection-scenes";
  * Island: sand sky with the glass mountain centred). Decorative.
  */
 export function CollectionScene({ slug }: { slug: string }) {
-  const photo = SCENE_PHOTO[slug];
+  const photos = SCENE_PHOTOS[slug];
+  if (photos && photos.length > 1) return <SceneSlides photos={photos} />;
+  const photo = photos?.[0];
   if (photo) {
     return (
       <div className="dz-scene" aria-hidden="true">

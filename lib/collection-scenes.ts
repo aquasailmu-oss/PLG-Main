@@ -28,8 +28,18 @@ export const ISLAND = `
 <g class="t" style="stroke-width:1.2"><path d="${WAVES}" transform="translate(0 348)"/><path d="${WAVES}" transform="translate(0 378)"/></g>`;
 
 /** Collections whose scene is a photograph instead of a drawing. */
-export const SCENE_PHOTO: Record<string, { src: string; small: string; pos: string }> = {
-  ocean: { src: "/collections/ocean-collection.webp", small: "/collections/ocean-collection-1200.webp", pos: "50% 55%" },
+export type ScenePhoto = { src: string; small: string; pos: string };
+export const SCENE_PHOTOS: Record<string, ScenePhoto[]> = {
+  ocean: [{ src: "/collections/ocean-collection.webp", small: "/collections/ocean-collection-1200.webp", pos: "50% 55%" }],
+  island: [
+    { src: "/collections/island-1-pool.webp", small: "/collections/island-1-pool-1200.webp", pos: "50% 62%" },
+    { src: "/collections/island-2-heliconia.webp", small: "/collections/island-2-heliconia-1200.webp", pos: "50% 33%" },
+    { src: "/collections/island-3-hiker.webp", small: "/collections/island-3-hiker-1200.webp", pos: "25% 8%" },
+  ],
 };
+/** The first photo of each collection: what the door zoom reveals. */
+export const SCENE_PHOTO: Record<string, ScenePhoto> = Object.fromEntries(
+  Object.entries(SCENE_PHOTOS).map(([slug, list]) => [slug, list[0]]),
+);
 
 export const sceneMarkup = (slug: string) => (slug === "ocean" ? OCEAN : slug === "island" ? ISLAND : null);
