@@ -1,5 +1,15 @@
 // Photographs that ship with the site, by item slug. A photo uploaded in the admin replaces them.
 export const BUNDLED_PHOTOS: Record<string, { path: string; alt: string }[]> = {
+  "private-catamaran-5-island-tour": [
+    { path: "/items/catamaran-mountains.webp", alt: "A sailing catamaran with guests aboard, below green mountains" },
+  ],
+  parasailing: [{ path: "/items/parasailing-lagoon.webp", alt: "Two people parasailing over the lagoon under a multicoloured canopy" }],
+  "undersea-walk": [
+    { path: "/items/undersea-walk.webp", alt: "Two guests in diving helmets walking on the seabed among striped fish, holding signs" },
+  ],
+  "private-speedboat-5-island-tour": [
+    { path: "/items/speedboat-lagoon.webp", alt: "A speedboat on clear turquoise water over coral, seen from above" },
+  ],
   "private-cataspeed-5-island-tour": [
     { path: "/items/cataspeed-lighthouse.webp", alt: "A power catamaran in clear shallow water off a small island with a lighthouse" },
   ],
