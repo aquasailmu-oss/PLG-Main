@@ -50,12 +50,12 @@ test("the sitemap lists what the plan says, and every entry loads", async ({ req
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
   for (const page of ["/", "/activities", "/stays", "/transport", "/offers", "/about", "/contact"]) expect(paths).toContain(page);
   for (const path of paths) {
-    expect(path, "only plan pages and activities").toMatch(/^\/(activities\/[a-z0-9-]+|activities|stays|transport|offers|about|contact)?$/);
+    expect(path, "only plan pages and activities").toMatch(/^\/(activities\/[a-z0-9-]+|activities|stays|transport|offers|about|contact|faq)?$/);
     expect((await request.get(path)).status()).toBe(200);
   }
   expect(paths.join(" ")).not.toMatch(/services|vehicle/);
   const plan = readFileSync("PRIMALUXGO_BUILD_PLAN (1).md", "utf8");
-  expect(plan).toContain("`/`, `/activities`, `/stays`, `/transport`, `/offers`, `/about`, `/contact` and each finished activity");
+  expect(plan).toContain("`/`, `/activities`, `/stays`, `/transport`, `/offers`, `/about`, `/contact`, `/faq` and each finished activity");
 });
 
 /** The same page with a different ?book=1 or ?with= is not a different page. */

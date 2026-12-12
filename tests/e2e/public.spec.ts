@@ -16,6 +16,7 @@ const PAGES = [
   "/offers",
   "/about",
   "/contact",
+  "/faq",
   "/legal/terms",
   "/legal/privacy",
   "/legal/cancellation",
@@ -175,4 +176,14 @@ test("the menu works from the keyboard", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Main, mobile" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("navigation", { name: "Main, mobile" })).toBeHidden();
+});
+
+test("the FAQ page is linked from the footer and not from the header", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("banner").getByRole("link", { name: "FAQ" })).toHaveCount(0);
+  await page.getByRole("contentinfo").getByRole("link", { name: "FAQ" }).click();
+  await expect(page).toHaveURL("/faq");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Frequently asked questions");
+  await page.getByText("Do I pay a deposit?").click();
+  await expect(page.getByText("you pay a 30% deposit with your request", { exact: false })).toBeVisible();
 });

@@ -24,6 +24,7 @@ const COLUMNS = [
     links: [
       ["About", "/about"],
       ["Contact", "/contact"],
+      ["FAQ", "/faq"],
       ["Terms", "/legal/terms"],
       ["Privacy", "/legal/privacy"],
       ["Cancellation", "/legal/cancellation"],

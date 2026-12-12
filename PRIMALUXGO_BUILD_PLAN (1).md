@@ -1074,6 +1074,7 @@ URLs are short, readable and language-prefixed. Each route maps to a page spec i
 | `/offers` | Offers | Built |
 | `/about` | About | Built |
 | `/contact` | Contact | Built |
+| `/faq` | Frequently asked questions, linked from the footer only | Built |
 | `/legal/terms` | Terms | Built |
 | `/legal/privacy` | Privacy | Built |
 | `/legal/cancellation` | Cancellation | Built |
@@ -1088,11 +1089,10 @@ URLs are short, readable and language-prefixed. Each route maps to a page spec i
 | `/tailor-made` | Tailor-made planning form | Later |
 | `/journal` | Journal | Later |
 | `/reviews` | Reviews | Later |
-| `/faq` | FAQ | Later |
 | `/journey` | My Journey | Later |
 | `/trip` | My Trip | Later |
 
-The `sitemap.xml` lists `/`, `/activities`, `/stays`, `/transport`, `/offers`, `/about`, `/contact` and each finished activity. An activity is left out while it has any TBC value. Private pages are disallowed in `robots.txt` and marked `noindex`. The e2e tests check every route above, and every internal link on the site.
+The `sitemap.xml` lists `/`, `/activities`, `/stays`, `/transport`, `/offers`, `/about`, `/contact`, `/faq` and each finished activity. An activity is left out while it has any TBC value. Private pages are disallowed in `robots.txt` and marked `noindex`. The e2e tests check every route above, and every internal link on the site.
 
 A sitemap, structured data (section 13.9) and canonical and `hreflang` links between languages are generated automatically.
 
