@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ensureFixtures, futureDate, hideFixtures, service } from "../support/local";
 import { bookingFor, choose, fillDetails, signIn, uniqueEmail } from "./helpers";
+import { WITHDRAWN_ITEMS } from "../../lib/withdrawn";
 
 const OCEAN = [
   "Private Catamaran 5 Island Tour",
@@ -12,12 +13,10 @@ const OCEAN = [
   "Dolphin Watching",
 ];
 const ISLAND = [
-  "Guided City Tour, Port Louis",
   "Horse Racing Experience at Champ de Mars",
   "Le Pouce Mountain Hiking",
   "Pieter Both Hiking",
   "Minissy Waterfall",
-  "Alexander Waterfall",
   "Le Morne Brabant Mountain Climbing",
 ];
 
@@ -39,7 +38,7 @@ test("only the supplied catalogue is listed, under the right sub-categories", as
   expect(await cards(page)).toEqual(OCEAN);
 
   await page.goto("/activities?category=island");
-  expect(await tabs(page, "Island")).toEqual(["All Island", "Private Journeys", "Nature & Adventure", "Taste of Mauritius"]);
+  expect(await tabs(page, "Island")).toEqual(["All Island", "Private Journeys", "Nature & Adventure"]);
   expect(await cards(page)).toEqual(ISLAND);
 
   for (const gone of ["private-catamaran-day", "helicopter-scenic-flight", "couples-spa-ritual", "mauritian-street-food"]) {
@@ -47,14 +46,14 @@ test("only the supplied catalogue is listed, under the right sub-categories", as
   }
 });
 
-test("street food is part of the city tour, not an activity", async ({ page }) => {
-  await page.goto("/activities?category=island&sub=taste-of-mauritius");
-  await expect(page.locator("article.card")).toHaveCount(0);
-  await expect(page.getByText("Part of the Guided City Tour, Port Louis")).toBeVisible();
-  await page.getByRole("link", { name: "See the tour" }).click();
-  await expect(page).toHaveURL(/guided-city-tour-port-louis#mauritian-street-food$/);
-  const part = page.getByRole("region", { name: "Mauritian Street Food Experience" });
-  await expect(part).toContainText("whether it is included: TBC");
+test("the city tour, with its street food, and Alexander Waterfall are withdrawn", async ({ page }) => {
+  for (const slug of ["guided-city-tour-port-louis", "alexander-waterfall"]) {
+    await page.goto(`/activities/${slug}`);
+    await expect(page).toHaveURL("/activities?category=island");
+    await page.goto(`/cart?item=${slug}&date=2030-01-10&guests=2`);
+    await expect(page.getByRole("main")).toContainText("no longer available");
+  }
+  await expect(page.locator("body")).not.toContainText("Street Food");
 });
 
 test("Sky is withdrawn: not on the home page, and its old addresses go home", async ({ page }) => {
@@ -76,8 +75,9 @@ test("every bookable activity shows TBC values and asks for a request", async ({
     .eq("type", "activity")
     .eq("is_published", true)
     .eq("status", "live")
-    .not("slug", "like", "fx-%");
-  expect(data).toHaveLength(13); // all but Dolphin Watching
+    .not("slug", "like", "fx-%")
+    .not("slug", "in", `(${WITHDRAWN_ITEMS.join(",")})`);
+  expect(data).toHaveLength(11); // all but Dolphin Watching and the two withdrawn
   for (const { slug } of data!) {
     await page.goto(`/activities/${slug}`);
     const facts = page.locator("dl");
@@ -92,8 +92,9 @@ test("every bookable activity shows TBC values and asks for a request", async ({
 });
 
 test("every activity has a Questions section, answered from its own data", async ({ page }) => {
-  const { data } = await service().from("items").select("slug, status").eq("type", "activity").eq("is_published", true).not("slug", "like", "fx-%");
-  expect(data).toHaveLength(14);
+  const { data } = await service().from("items").select("slug, status").eq("type", "activity").eq("is_published", true).not("slug", "like", "fx-%")
+    .not("slug", "in", `(${WITHDRAWN_ITEMS.join(",")})`);
+  expect(data).toHaveLength(12);
   for (const { slug, status } of data!) {
     await page.goto(`/activities/${slug}`);
     const faq = page.getByRole("region", { name: "Questions" });
@@ -130,10 +131,6 @@ test("package and street-food questions appear where they apply", async ({ page 
   await expect(page.getByRole("region", { name: "Questions" })).not.toContainText(/saves/);
   await page.goto("/activities/tube-riding");
   await expect(page.getByRole("region", { name: "Questions" })).toContainText("pair it with a cruise (Private Catamaran 5 Island Tour");
-  await page.goto("/activities/guided-city-tour-port-louis");
-  await expect(page.getByRole("region", { name: "Questions" })).toContainText(
-    "The Mauritian Street Food Experience is available within this experience. Its price, and whether it is included, are still to be confirmed.",
-  );
   await page.goto("/activities/le-pouce-mountain-hiking");
   await expect(page.getByRole("region", { name: "Questions" })).not.toContainText(/combine|Street Food/);
 });

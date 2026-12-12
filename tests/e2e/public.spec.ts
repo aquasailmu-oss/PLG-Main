@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { futureDate, service } from "../support/local";
+import { WITHDRAWN_ITEMS } from "../../lib/withdrawn";
 
 const PAGES = [
   "/",
@@ -9,7 +10,7 @@ const PAGES = [
   "/activities?category=island&sub=taste-of-mauritius",
   "/activities/private-catamaran-5-island-tour",
   "/activities/parasailing",
-  "/activities/guided-city-tour-port-louis",
+  "/activities/le-pouce-mountain-hiking",
   "/stays",
   "/transport",
   "/offers",
@@ -45,9 +46,10 @@ for (const path of PAGES) {
 }
 
 test("every activity has a details page and a card; the only other item is the airport transfer", async ({ page, request }) => {
-  const { data } = await service().from("items").select("slug, type").eq("is_published", true).not("slug", "like", "fx-%");
+  const { data } = await service().from("items").select("slug, type").eq("is_published", true).not("slug", "like", "fx-%")
+    .not("slug", "in", `(${WITHDRAWN_ITEMS.join(",")})`);
   const activities = data!.filter((i) => i.type === "activity");
-  expect(activities).toHaveLength(14);
+  expect(activities).toHaveLength(12);
   expect(data!.filter((i) => i.type !== "activity").map((i) => i.slug)).toEqual(["airport-transfers"]);
   await page.goto("/activities");
   for (const item of activities) {

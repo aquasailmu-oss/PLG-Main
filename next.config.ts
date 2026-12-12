@@ -67,6 +67,9 @@ const nextConfig: NextConfig = {
       { source: "/stays/:slug", destination: "/stays", permanent: true },
       { source: "/transport/:slug", destination: "/transport", permanent: true },
       { source: "/experiences", destination: "/activities", permanent: false },
+      // Withdrawn activities (see lib/withdrawn.ts).
+      { source: "/activities/guided-city-tour-port-louis", destination: "/activities?category=island", permanent: false },
+      { source: "/activities/alexander-waterfall", destination: "/activities?category=island", permanent: false },
       // Sky was withdrawn: its old addresses go home.
       { source: "/sky/:path*", destination: "/", permanent: false },
       { source: "/activities", has: [{ type: "query", key: "category", value: "sky" }], destination: "/", permanent: false },

@@ -9,6 +9,7 @@ import { AIRPORT_SLUG } from "@/lib/transport/config";
 import { transportConfig } from "@/lib/transport/load";
 import type { AddOn, Item, PackageRule } from "@/lib/types";
 import type { Selection } from "@/lib/validation";
+import { isWithdrawn } from "@/lib/withdrawn";
 
 export type PricedSelection = {
   item: Item;
@@ -34,7 +35,9 @@ export async function priceSelection(selection: Selection): Promise<Priced> {
     .eq("is_published", true)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) return { ok: false, message: "This experience is no longer available." };
+  if (!data || isWithdrawn(selection.item) || isWithdrawn(selection.package ?? "")) {
+    return { ok: false, message: "This experience is no longer available." };
+  }
   const { links, category, ...item } = data as unknown as Item & {
     category: { status: string };
     links: { add_on: AddOn }[];

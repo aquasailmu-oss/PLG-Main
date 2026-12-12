@@ -3,6 +3,7 @@ import { cache } from "react";
 import { todayInMauritius } from "./dates";
 import { supabaseUrl } from "./env";
 import { BUNDLED_PHOTOS } from "./item-photos";
+import { isWithdrawn } from "./withdrawn";
 import { publicDb } from "./supabase/public";
 import type { AddOn, Category, ItemCard, ItemDetail, ItemType, Offer, PackageRule } from "./types";
 
@@ -49,10 +50,11 @@ export const getItems = cache(async (type?: ItemType): Promise<ItemCard[]> => {
   if (type) query = query.eq("type", type);
   const { data, error } = await query.order("sort_order").order("title");
   if (error) throw new Error(`Could not load items: ${error.message}`);
-  return (data as unknown as Row[]).map(toCard);
+  return (data as unknown as Row[]).map(toCard).filter((item) => !isWithdrawn(item.slug));
 });
 
 export const getItem = cache(async (type: ItemType, slug: string): Promise<ItemDetail | null> => {
+  if (isWithdrawn(slug)) return null;
   const { data, error } = await publicDb()
     .from("items")
     .select(
