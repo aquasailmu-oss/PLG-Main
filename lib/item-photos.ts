@@ -6,6 +6,9 @@ export const BUNDLED_PHOTOS: Record<string, { path: string; alt: string }[]> = {
   parasailing: [{ path: "/items/parasailing-lagoon.webp", alt: "Two people parasailing over the lagoon under a multicoloured canopy" }],
   "dolphin-watching": [{ path: "/items/dolphin-watching.webp", alt: "Two dolphins swimming just below the surface" }],
   "tube-riding": [{ path: "/items/tube-riding.webp", alt: "Two guests in life jackets riding an orange towed tube across the water" }],
+  "le-morne-brabant-mountain-climbing": [{ path: "/items/le-morne.webp", alt: "The rock summit of Le Morne Brabant above its wooded slopes" }],
+  "pieter-both-hiking": [{ path: "/items/pieter-both.webp", alt: "Pieter Both's peak, topped by its balanced boulder" }],
+  "le-pouce-mountain-hiking": [{ path: "/items/le-pouce.webp", alt: "Le Pouce mountain's green summit and ridge above the city and the coast" }],
   "undersea-walk": [
     { path: "/items/undersea-walk.webp", alt: "Two guests in diving helmets walking on the seabed among striped fish, holding signs" },
   ],
