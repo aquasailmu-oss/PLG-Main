@@ -56,7 +56,7 @@ function structuredData(item: ItemDetail): Record<string, unknown> {
     name: item.title,
     description: item.description || item.summary,
     url,
-    ...(item.images.length ? { image: item.images.map((i) => imageUrl(i.path)) } : {}),
+    ...(item.images.length ? { image: item.images.map((i) => new URL(imageUrl(i.path), siteUrl()).href) } : {}),
     provider: { "@type": "Organization", name: "PrimaLuxGo" },
     ...offer,
   };

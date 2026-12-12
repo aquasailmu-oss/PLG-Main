@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { todayInMauritius } from "./dates";
 import { supabaseUrl } from "./env";
+import { BUNDLED_PHOTOS } from "./item-photos";
 import { publicDb } from "./supabase/public";
 import type { AddOn, Category, ItemCard, ItemDetail, ItemType, Offer, PackageRule } from "./types";
 
@@ -17,14 +18,21 @@ type Row = Record<string, unknown> & {
 };
 
 function toCard(row: Row): ItemCard {
+  const bundled = (BUNDLED_PHOTOS[(row as unknown as ItemCard).slug] ?? []).map((photo, i) => ({
+    id: photo.path,
+    ...photo,
+    sort_order: i,
+  }));
   return {
     ...(row as unknown as ItemCard),
-    images: [...row.images].sort((a, b) => a.sort_order - b.sort_order),
+    images: row.images.length ? [...row.images].sort((a, b) => a.sort_order - b.sort_order) : bundled,
     moments: row.moments.map((m) => m.category.slug),
   };
 }
 
-export const imageUrl = (path: string) => `${supabaseUrl()}/storage/v1/object/public/item-images/${path}`;
+/** Uploaded photos live in Supabase storage; a path starting with "/" is a file shipped with the site. */
+export const imageUrl = (path: string) =>
+  path.startsWith("/") ? path : `${supabaseUrl()}/storage/v1/object/public/item-images/${path}`;
 
 export const getCategories = cache(async (): Promise<Category[]> => {
   const { data, error } = await publicDb().from("categories").select("*").order("sort_order");
