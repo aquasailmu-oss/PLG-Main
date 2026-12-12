@@ -18,7 +18,7 @@ import { itemPath } from "@/lib/paths";
 export const revalidate = 60;
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-const RIBBON = ["Dawn to Dusk", "Privately Yours", "Ocean", "Island", "Sky, coming soon", "Private Mauritius"];
+const RIBBON = ["Dawn to Dusk", "Privately Yours", "Ocean", "Island", "Private Mauritius"];
 
 const STEPS: Array<[string, string, string]> = [
   ["Choose", "Pick an experience, and add transport if you like.", '<path class="fp" d="M14 40 L19 35 H41 L46 40Z"/><path class="l" d="M30 35 V12"/><path class="fp" d="M29 14 L29 33 L18 33Z"/><path class="fp" d="M32 18 L32 33 L43 33Z"/><path class="t" d="M10 47 q4 -4 8 0 t8 0 t8 0 t8 0 t8 0"/>'],
@@ -26,7 +26,7 @@ const STEPS: Array<[string, string, string]> = [
   ["Relax", "Pay securely, or let a planner confirm first.", '<path class="fg" d="M16 38 A14 14 0 0 1 44 38Z"/><path class="g" style="stroke-width:1" d="M30 18 V13 M18 24 L14 20 M42 24 L46 20"/><path class="l" d="M10 38 H50"/><path class="t" d="M16 44 H44 M22 50 H38"/>'],
 ];
 
-const ARCHES: Record<string, ArtName> = { ocean: "archOceanPhoto", island: "archIslandPhoto", sky: "archSky" };
+const ARCHES: Record<string, ArtName> = { ocean: "archOceanPhoto", island: "archIslandPhoto" };
 
 export default async function Home() {
   const [categories, items, offers] = await Promise.all([getCategories(), getItems(), getOffers()]);
@@ -117,24 +117,20 @@ export default async function Home() {
         />
         <div className="wrap relative z-[1] text-center">
           <h2 id="collections-h" data-door-fade className="t-h2 write">
-            Three ways to see the island
+            Two ways to see the island
           </h2>
-          <ul className="mt-8 grid list-none gap-8 p-0 sm:grid-cols-3">
+          <ul className="mx-auto mt-8 grid max-w-[760px] list-none gap-8 p-0 sm:grid-cols-2">
             {collections.map((c) => (
               <li key={c.slug} data-door-item className="rv" style={{ "--d": `${collections.indexOf(c) * 0.12}s` } as React.CSSProperties}>
-                <DoorLink href={`/activities?category=${c.slug}`} slug={c.slug} soon={c.status === "coming_soon"} describedBy={c.status === "coming_soon" ? `${c.slug}-soon` : undefined} className="group door tilt block">
+                <DoorLink href={`/activities?category=${c.slug}`} slug={c.slug} className="group door tilt block">
                   <span className="plate-arch mx-auto block max-w-[260px]">
                     <Art name={ARCHES[c.slug] ?? "archIsland"} />
                   </span>
                   <span className="t-h3 block">{c.name}</span>
                   <span className="block">{c.description}</span>
-                  {c.status === "coming_soon" ? (
-                    <span id={`${c.slug}-soon`} className="badge mt-2">Coming soon</span>
-                  ) : (
-                    <span className="t-label mt-2 inline-block border-b border-gold pb-1 group-hover:text-reef">
-                      Explore {c.name}
-                    </span>
-                  )}
+                  <span className="t-label mt-2 inline-block border-b border-gold pb-1 group-hover:text-reef">
+                    Explore {c.name}
+                  </span>
                 </DoorLink>
               </li>
             ))}

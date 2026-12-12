@@ -72,7 +72,6 @@ test("every internal link on the site leads somewhere, and every #anchor exists"
   const start = [
     "/",
     "/activities",
-    "/activities?category=sky",
     "/stays",
     "/transport",
     "/legal/terms",

@@ -1,7 +1,7 @@
 "use client";
 
 import { SCENE_PHOTO, sceneMarkup } from "./collection-scenes";
-import { DOOR_FOCUS, DOOR_TIMING as T, SKY_MESSAGE } from "./door-config";
+import { DOOR_FOCUS, DOOR_TIMING as T } from "./door-config";
 
 /**
  * "Walk through the door": a clone-and-scale overlay on the Web Animations API.
@@ -215,26 +215,6 @@ export async function enterDoor(link: HTMLElement, href: string, push: Push) {
 /** Called by the destination hero once it has mounted. */
 export function landed() {
   door.landed?.();
-}
-
-export function nudgeSky(link: HTMLElement) {
-  const art = arch(link);
-  const pill = link.querySelector<HTMLElement>(".badge");
-  if (!reduced()) {
-    art?.animate(
-      [{ transform: "rotate(0)" }, { transform: "rotate(-2deg)" }, { transform: "rotate(1.6deg)" }, { transform: "rotate(-.8deg)" }, { transform: "rotate(0)" }],
-      { duration: T.nudge, easing: "ease-in-out" },
-    );
-    pill?.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: T.nudge, easing: EASE_OUT });
-  }
-  const toast = document.getElementById("door-toast");
-  if (!toast || toast.textContent) return; // announce once per showing
-  toast.textContent = SKY_MESSAGE;
-  toast.classList.add("on");
-  setTimeout(() => {
-    toast.classList.remove("on");
-    toast.textContent = "";
-  }, T.toast);
 }
 
 /** Back to the home page after a door: play the zoom in reverse, then bring the page back. */

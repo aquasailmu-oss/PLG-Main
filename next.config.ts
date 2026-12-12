@@ -67,8 +67,11 @@ const nextConfig: NextConfig = {
       { source: "/stays/:slug", destination: "/stays", permanent: true },
       { source: "/transport/:slug", destination: "/transport", permanent: true },
       { source: "/experiences", destination: "/activities", permanent: false },
-      { source: "/:collection(ocean|island|sky)", destination: "/activities?category=:collection", permanent: false },
-      { source: "/:collection(ocean|island|sky)/:slug", destination: "/activities/:slug", permanent: false },
+      // Sky was withdrawn: its old addresses go home.
+      { source: "/sky/:path*", destination: "/", permanent: false },
+      { source: "/activities", has: [{ type: "query", key: "category", value: "sky" }], destination: "/", permanent: false },
+      { source: "/:collection(ocean|island)", destination: "/activities?category=:collection", permanent: false },
+      { source: "/:collection(ocean|island)/:slug", destination: "/activities/:slug", permanent: false },
       { source: "/moments/:occasion", destination: "/activities?moment=:occasion", permanent: false },
     ];
   },

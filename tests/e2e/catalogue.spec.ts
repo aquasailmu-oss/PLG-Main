@@ -57,15 +57,14 @@ test("street food is part of the city tour, not an activity", async ({ page }) =
   await expect(part).toContainText("whether it is included: TBC");
 });
 
-test("Sky is coming soon: sub-categories, no experiences, no prices", async ({ page }) => {
-  await page.goto("/activities?category=sky");
-  const main = page.getByRole("main");
-  for (const name of ["Helicopter", "Adrenaline", "Also from the air"]) {
-    await expect(main.getByRole("heading", { name })).toBeVisible();
+test("Sky is withdrawn: not on the home page, and its old addresses go home", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("body")).not.toContainText(/\bSky\b/);
+  await expect(page.locator('a[href*="category=sky"]')).toHaveCount(0);
+  for (const old of ["/sky", "/activities?category=sky"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/localhost:\d+\/(\?category=sky)?$/);
   }
-  await expect(main.locator("article.card")).toHaveCount(0);
-  await expect(main).not.toContainText("€");
-  await expect(main.getByRole("link", { name: "Speak to a Planner" })).toBeVisible();
 });
 
 const COMING_SOON = "dolphin-watching";

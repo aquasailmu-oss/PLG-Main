@@ -8,7 +8,6 @@ const COLUMNS = [
     links: [
       ["Ocean", "/activities?category=ocean"],
       ["Island", "/activities?category=island"],
-      ["Sky", "/activities?category=sky"],
       ["All activities", "/activities"],
     ],
   },

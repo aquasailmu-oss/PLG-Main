@@ -15,7 +15,7 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 |---|---|
 | **Activities** | Exactly these 14 and nothing else. **Ocean:** Cruises and Charters (Private Catamaran 5 Island Tour, Private Cataspeed 5 Island Tour, Private Speedboat 5 Island Tour), Thrills on the Water (Tube Riding, Parasailing, Undersea Walk), Beneath the Surface (Dolphin Watching). **Island:** Private Journeys (Guided City Tour, Port Louis; Horse Racing Experience at Champ de Mars), Nature and Adventure (Le Pouce Mountain Hiking, Pieter Both Hiking, Minissy Waterfall, Alexander Waterfall, Le Morne Brabant Mountain Climbing), Taste of Mauritius (the Mauritian Street Food Experience, which is part of the Guided City Tour and has no page of its own). Section 17.1 lists them with their coasts |
 | **Values not supplied** | Price, per person or per group, duration, maximum guests, included, not included and booking mode are **TBC** and shown as TBC. An activity with an unset booking mode is "Request to book". Never fill a TBC with a guess |
-| **Sky** | **Coming soon.** Its sub-categories (Helicopter, Adrenaline, Also from the air) are shown with no activities and no prices, and a link to ask a planner. A sub-category with no live activity is hidden in Ocean and Island |
+| **Sky** | **Withdrawn.** No Sky collection, door, links or pages are shown; its old addresses redirect to the home page. This overrides every mention of Sky below. A sub-category with no live activity is hidden in Ocean and Island |
 | **Package** | A Cruises and Charters activity can be booked with one Thrills on the Water activity as one order. The discount is one value in one place (Admin, Add-ons), TBC until supplied. No saving is shown while it is TBC |
 | **Transport** | **Only two vehicles are offered: the Toyota Voxy (4 to 5 passengers) and the Toyota Hiace 15-seater van.** They are used for (a) airport transfers and (b) the optional **Add private transport** on every activity. Both show only these two, each with its passenger capacity. No other vehicle type appears anywhere (13.4) |
 | **Transport prices** | By journey, in rupees, per vehicle, in one file: `data/transport.json`. All TBC. While any price needed is missing, the order shows "Price to be confirmed by a planner" and becomes a request |
@@ -95,7 +95,7 @@ PrimaLuxGo is a luxury, private-experience tour operator in Mauritius. This docu
 |---|---|---|---|---|
 | **Ocean** activities | The seven in 17.1 | `/activities?category=ocean` and `/activities/[slug]` | Yes | **Reserve now**, then pay a deposit or in full on our checkout (`instant`), or **Request to book** and pay after a planner confirms (`request`). Request until the booking mode is set |
 | **Island** activities | The seven in 17.1, with the street food experience inside the city tour | `/activities?category=island` and `/activities/[slug]` | Yes | Same as Ocean |
-| **Sky** | None yet | `/activities?category=sky` | No | **Coming soon**; ask a planner |
+| **Sky** | None | None | No | Withdrawn |
 | **Signature Moments** | Romance, Family, Celebrations, Adventure | `/activities?moment=[occasion]` | Not needed | A themed filter, hidden until activities are assigned to an occasion |
 | **Stays** | None | `/stays` | No | **Coming soon**; optional launch sign-up |
 | **Transport** | Toyota Voxy, Toyota Hiace 15-seater van | `/transport` | No | Add private transport to an activity, or book an airport transfer. Paid with the order when every line is priced, otherwise after a planner confirms |
@@ -1056,11 +1056,11 @@ URLs are short, readable and language-prefixed. Each route maps to a page spec i
 | Route | Page | Status |
 |---|---|---|
 | `/` | Home | Built |
-| `/activities` | All activities. Filters: `?category=ocean`, `island` or `sky`, `&sub=[sub-category]`, `?moment=[occasion]` | Built |
+| `/activities` | All activities. Filters: `?category=ocean` or `island`, `&sub=[sub-category]`, `?moment=[occasion]` | Built |
 | `/activities/[slug]` | Activity details | Built |
 | `/ocean` | Ocean | Redirect → `/activities?category=ocean` |
 | `/island` | Island | Redirect → `/activities?category=island` |
-| `/sky` | Sky (coming soon) | Redirect → `/activities?category=sky` |
+| `/sky` | Sky (withdrawn) | Redirect → `/` |
 | `/ocean/[slug]` | Activity (old address) | Redirect → `/activities/[slug]` |
 | `/experiences` | All activities (old address) | Redirect → `/activities` |
 | `/moments/[occasion]` | Signature Moment | Redirect → `/activities?moment=[occasion]` |

@@ -29,7 +29,10 @@ export const imageUrl = (path: string) => `${supabaseUrl()}/storage/v1/object/pu
 export const getCategories = cache(async (): Promise<Category[]> => {
   const { data, error } = await publicDb().from("categories").select("*").order("sort_order");
   if (error) throw new Error(`Could not load categories: ${error.message}`);
-  return data as Category[];
+  // Sky was withdrawn. Its rows stay in the database, so it can return by removing this filter.
+  const all = data as Category[];
+  const hidden = new Set(all.filter((c) => c.slug === "sky").map((c) => c.id));
+  return all.filter((c) => !hidden.has(c.id) && !(c.parent_id && hidden.has(c.parent_id)));
 });
 
 export const getItems = cache(async (type?: ItemType): Promise<ItemCard[]> => {

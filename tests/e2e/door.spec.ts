@@ -3,7 +3,6 @@ import sharp from "sharp";
 
 const ocean = (page: Page) => page.locator('[data-door="ocean"]');
 const island = (page: Page) => page.locator('[data-door="island"]');
-const sky = (page: Page) => page.locator('[data-door="sky"]');
 
 async function ready(page: Page) {
   await page.goto("/");
@@ -78,25 +77,6 @@ test.describe("door zoom", () => {
     await expect(page.locator("#door-zoom > *")).toHaveCount(0, { timeout: 4000 });
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     expect(y).toBeGreaterThanOrEqual(0);
-  });
-
-  test("Sky never navigates: click, Enter and Space nudge it and announce once", async ({ page }) => {
-    await ready(page);
-    const toast = page.locator("#door-toast");
-    await sky(page).click();
-    await expect(toast).toHaveText("Sky opens soon. Ask a planner to be told first.");
-    await expect(page).toHaveURL(/\/$/);
-    await sky(page).click(); // while showing: not announced twice
-    await expect(toast).toHaveText("Sky opens soon. Ask a planner to be told first.");
-    await expect(toast).toHaveText("", { timeout: 4000 });
-    await sky(page).focus();
-    await page.keyboard.press("Enter");
-    await expect(toast).not.toHaveText("");
-    await expect(toast).toHaveText("", { timeout: 4000 });
-    await page.keyboard.press("Space");
-    await expect(toast).not.toHaveText("");
-    await expect(page).toHaveURL(/\/$/);
-    await expect(sky(page)).toHaveAttribute("aria-describedby", "sky-soon");
   });
 
   test("a rapid double click starts one transition only", async ({ page }) => {

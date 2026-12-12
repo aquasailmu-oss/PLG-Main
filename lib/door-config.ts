@@ -4,7 +4,7 @@ export const DOOR_FOCUS: Record<string, [number, number]> = {
   island: [89, 172], // the mountain face
 };
 
-/** Collections that open through the door. Anything else (Sky: coming soon) only nudges. */
+/** Collections that open through the door. Anything else is a plain link. */
 export const isDoorOpen = (slug: string) => slug in DOOR_FOCUS;
 
 export const DOOR_TIMING = {
@@ -19,8 +19,4 @@ export const DOOR_TIMING = {
   stagger: 80,
   contentFade: 600,
   reducedFade: 200,
-  nudge: 650,
-  toast: 2600,
 };
-
-export const SKY_MESSAGE = "Sky opens soon. Ask a planner to be told first.";

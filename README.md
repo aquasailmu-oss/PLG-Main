@@ -144,7 +144,7 @@ Set up Supabase first: the build reads content from it.
 ## Activities and TBC values
 
 The catalogue is Ocean (Cruises & Charters, Thrills on the Water, Beneath the Surface), Island
-(Private Journeys, Nature & Adventure, Taste of Mauritius) and Sky, which is **coming soon**.
+(Private Journeys, Nature & Adventure, Taste of Mauritius). The Sky collection was withdrawn: it is hidden in `lib/data.ts` and its old addresses redirect home.
 
 An empty value means **TBC** and the site says so. Fill them in under **Admin > Items**; the list
 shows what each activity still needs.
@@ -254,9 +254,8 @@ Where the build plan and the MVP brief differ, the brief wins.
 | Removed | The Services section, the sample stays and vehicles, Private Guides, Concierge and Chauffeur Transfers |
 | Stays | Coming soon, set by the Stays category status |
 | Removed samples | The sample activities, add-ons, offers, FAQs and Signature Moment assignments. Occasions and offers reappear if added in the admin |
-| Sky sub-categories | Helicopter, Adrenaline and Also from the air, from plan section 17.1 |
 | Brand files | Logo and seal SVG masters were not supplied; the live-text components of plan 5.3 are used. Light theme, as the plan sets |
-| Addresses | `/activities` with filters; the plan's `/ocean`, `/sky`, `/moments/...` addresses redirect there |
+| Addresses | `/activities` with filters; the plan's `/ocean`, `/moments/...` addresses redirect there |
 | Cart | Holds one booking at a time, matching one item per booking in the database |
 | Extra tables | `add_ons`, `item_add_ons`, `offers`, `item_moments` (plan classification), `payment_events` and `rate_limits` |
 | Payment columns | `payments.provider_order_id` and `provider_capture_id` hold the PayPal order and capture IDs |

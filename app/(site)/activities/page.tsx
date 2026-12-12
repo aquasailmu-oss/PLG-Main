@@ -11,7 +11,7 @@ import { itemPath } from "@/lib/paths";
 
 export const metadata: Metadata = {
   title: "Activities",
-  description: "PrimaLuxGo activities in Mauritius: Ocean and Island, with Sky coming soon.",
+  description: "PrimaLuxGo activities in Mauritius: Ocean and Island.",
   alternates: { canonical: "/activities" },
 };
 
@@ -67,7 +67,7 @@ export default async function Activities({ searchParams }: PageProps<"/activitie
       <PageHero
         kicker={moment ? "Signature Moments" : "Activities"}
         title={active?.name ?? "Explore the island"}
-        intro={active?.description ?? "Ocean and Island activities. Sky is coming soon."}
+        intro={active?.description ?? "Ocean and Island activities."}
       />
       <div className="wrap pb-16" data-door-stagger>
         <nav aria-label="Filter activities by collection">

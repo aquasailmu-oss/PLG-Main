@@ -7,7 +7,7 @@ export default function NotFound() {
       <h1 className="t-h1">This path leads nowhere.</h1>
       <p className="mt-3">Let us find you a better one.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {["ocean", "island", "sky"].map((c) => (
+        {["ocean", "island"].map((c) => (
           <Link key={c} href={`/activities?category=${c}`} className="btn">
             {c}
           </Link>

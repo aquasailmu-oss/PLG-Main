@@ -6,7 +6,7 @@ import { cleanup, door, reverseToHome } from "@/lib/door-zoom";
 
 /**
  * Mounted once in the site layout. Holds the full-screen overlay the door zoom draws into,
- * the polite toast used by Sky, and plays the zoom in reverse when the visitor comes back.
+ * and plays the zoom in reverse when the visitor comes back.
  */
 export function DoorZoom() {
   const pathname = usePathname();
@@ -38,7 +38,6 @@ export function DoorZoom() {
   return (
     <>
       <div id="door-zoom" aria-hidden="true" />
-      <div id="door-toast" className="door-toast" aria-live="polite" />
     </>
   );
 }

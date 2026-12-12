@@ -7,7 +7,6 @@ const PAGES = [
   "/activities",
   "/activities?category=ocean",
   "/activities?category=island&sub=taste-of-mauritius",
-  "/activities?category=sky",
   "/activities/private-catamaran-5-island-tour",
   "/activities/parasailing",
   "/activities/guided-city-tour-port-louis",
@@ -69,8 +68,8 @@ test("every gallery picture on Home links to a page that exists", async ({ page,
 });
 
 test("old plan addresses and the card button", async ({ page }) => {
-  await page.goto("/sky");
-  await expect(page).toHaveURL("/activities?category=sky");
+  await page.goto("/ocean");
+  await expect(page).toHaveURL("/activities?category=ocean");
   await page.goto("/activities");
   await page.getByRole("link", { name: "Request to book: Pieter Both Hiking" }).click();
   await expect(page.locator('#reserve input[name="date"]')).toBeFocused();
